@@ -1,6 +1,6 @@
 # Asset References
 
-Asset references are typed helpers in `ingot.Core.Resource` that **register** a pack asset and **return the string key or id** you would otherwise hard-code. Construct them while assigning properties (texture keys, geometry ids, recipe links, and so on). During pack compile they side-effect onto the current `Pack`, so related content can compile together without a separate `Add*` call.
+Asset references are typed helpers in `ingot.Core.Resource.Referencers` that **register** a pack asset and **return the string key or id** you would otherwise hard-code. Construct them while assigning properties (texture keys, geometry ids, recipe links, and so on). During pack compile they side-effect onto the current `Pack`, so related content can compile together without a separate `Add*` call.
 
 They are a more consistent alternative to loose strings: the type carries intent (`TextureReference` vs a bare `"my_tex"`), and groups of content can pull each other into the pack (for example an item can compile its recipe without `AddRecipe<T>()`).
 
@@ -14,7 +14,7 @@ They are a more consistent alternative to loose strings: the type carries intent
 3. **Implicit conversion to `string`** returns the atlas key, geometry id, recipe identifier, loot reference, or render controller id.
 4. **Implicit conversion to the non-generic `FooReference`** boxes the parent type and string for properties such as `Item.Recipe` / `Block.Recipe`.
 
-Registration is **deduplicated**: existing texture keys, geometry ids, recipes, loot tables, and render controllers are left as-is (manual `Pack` registrations win over `TryAdd*` texture paths).
+Registration is **deduplicated**: existing texture keys, geometry ids, recipes, loot tables, and render controllers are left as-is (manual `Pack` / `Pack.Textures` registrations win over the reference's `TryAdd*` texture calls).
 
 ## Available reference types
 
@@ -26,7 +26,7 @@ Registration is **deduplicated**: existing texture keys, geometry ids, recipes, 
 | [`LootTableReference<TLootTable>`](#loottablereference) | `LootTable` on the behaviour pack | `LootTable.Reference` directory | String properties that need a loot path + registration |
 | [`RenderControllerReference<T>`](#rendercontrollerreference) | `RenderController` on the resource pack | `ControllerId` | `ClientEntity.RenderControllers` |
 
-Namespace: `ingot.Core.Resource`.
+Namespace: `ingot.Core.Resource.Referencers`.
 
 ---
 
@@ -34,16 +34,16 @@ Namespace: `ingot.Core.Resource`.
 
 ```csharp
 public class TextureReference<TParent>
-    where TParent : class, IIdentifiable, ITraitable, new()
+    where TParent : class, IIdentifiable, new()
 ```
 
 `TParent` must be an `Entity`, `Item`, or `Block` subclass. It decides **which** resource API is used:
 
 | `TParent` | Registration |
 |-----------|----------------|
-| `Entity` (or subclass) | `ResourcePack.TryAddEntityTexture` |
-| `Item` | `ResourcePack.TryAddItemTexture` |
-| `Block` | `ResourcePack.TryAddBlockTexture` |
+| `Entity` (or subclass) | `Pack.Textures.TryAddEntityTexture` |
+| `Item` | `Pack.Textures.TryAddItemTexture` |
+| `Block` | `Pack.Textures.TryAddBlockTexture` |
 | anything else | `ArgumentException` |
 
 ### Constructor
@@ -73,7 +73,7 @@ public override string Texture =>
 ```csharp
 using ingot.Core.Behaviour.Item;
 using ingot.Core.Common;
-using ingot.Core.Resource;
+using ingot.Core.Resource.Referencers;
 
 public class CheeseItem : Item
 {
@@ -96,7 +96,7 @@ new TextureReference<CheeseItem>(path, id: "cheese");
 
 ```csharp
 using ingot.Core.Behaviour.Block;
-using ingot.Core.Resource;
+using ingot.Core.Resource.Referencers;
 
 public override MaterialInstances MaterialInstances => new()
 {
@@ -119,7 +119,7 @@ See also: [Resource Packs & Textures](../resource-packs.md), [Block Material Ins
 
 ```csharp
 public class GeometryReference<TParent>
-    where TParent : class, IIdentifiable, ITraitable, new()
+    where TParent : class, new()
 ```
 
 `TParent` must be an `Entity` or `Block` subclass (`Item` throws `ArgumentException`). Registers a `.geo.json` source and returns the geometry id string.
@@ -139,10 +139,10 @@ Subdirectory under `models/` depends on `TParent`:
 
 | `TParent` | `modelsSubdir` |
 |-----------|----------------|
-| `Entity` | `entity` (`AddEntityGeometry`) |
-| `Block` | `blocks` (`AddGeometry`) |
+| `Entity` | `entity` (`Pack.Models.AddEntity`) |
+| `Block` | `blocks` (`Pack.Models.Add` with `modelsSubdir: "blocks"`) |
 
-If `GeometrySources` already contains that id, registration is skipped.
+If `Pack.Models` already contains that id, registration is skipped.
 
 > [!IMPORTANT]
 > The geometry identifier must already be inside the `.geo.json` file. The constructor does not generate or override it.
@@ -177,7 +177,7 @@ Override it to attach a crafting (or other) recipe to that content. Compile **to
 ```csharp
 using ingot.Core.Behaviour.Item;
 using ingot.Core.Common;
-using ingot.Core.Resource;
+using ingot.Core.Resource.Referencers;
 using ingot.Example.Recipes;
 
 public class LasagnaItem : Item
@@ -260,6 +260,8 @@ See also: [Client Entities & Render Controllers](../entity/client-entity.md).
 All constructors require an active pack:
 
 ```csharp
+using ingot.Core;
+
 Pack pack = CompilerState.CurrentPack
     ?? throw new InvalidOperationException("... registration only valid during pack compilation");
 ```

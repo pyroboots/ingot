@@ -53,13 +53,10 @@ This writes:
 
 1. **`Entity.ClientEntityType`** - when the behaviour entity overrides this property, that type is used and the search stops.
 2. **Nested type named `Client`** - `MyEntity.Client : ClientEntity<MyEntity>` (public or non-public).
-3. **Assembly scan** for non-abstract `ClientEntity<MyEntity>` types:
-   - If exactly one match exists, it is used.
-   - If several match, prefer the conventional name (`MyEntity` -> `MyClientEntity`, or `Foo` -> `FooClientEntity`).
-   - Else prefer a same-namespace type whose name ends with `ClientEntity` (shortest name wins).
-   - Else the first match is used.
 
-Use `AddEntity<T>(discoverClient: false)` to skip RP discovery. Nested `RenderController` types on the behaviour entity and on the discovered client type are registered when found; top-level controllers still use `AddRenderController<T>()`.
+Only a concrete `ClientEntity` type is registered. If neither step resolves one, no client side is discovered automatically - register it explicitly with `AddClientEntity<T>()`.
+
+Use `AddEntity<T>(discoverClient: false)` to skip RP discovery. Nested `RenderController` types on the behaviour entity are registered when found; top-level controllers still use `AddRenderController<T>()`.
 
 > [!TIP]
 > Prefer either `override Type? ClientEntityType => typeof(Client)` or a nested `Client` type (`MyEntity.Client : ClientEntity<MyEntity>`) so `AddEntity` discovers visuals without a separate `AddClientEntity` call.
@@ -193,11 +190,13 @@ pack.AddRenderController(RenderController.CreateSimple("controller.render.my_ent
 Override `EntitySounds` on the client entity. ingot writes `rp/sounds.json` under `entity_sounds.entities`:
 
 ```csharp
+using ingot.Core.Common;
+
 public override ClientEntitySounds? EntitySounds => new()
 {
     Volume = 1f,
     Pitch = [0.8f, 1.2f],
-    Events = new Dictionary<string, object>
+    Events = new Dictionary<string, Either<string, Dictionary<string, object>>>
     {
         ["ambient"] = "mob.cow.say",
         ["hurt"] = "mob.cow.hurt",

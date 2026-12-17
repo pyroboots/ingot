@@ -10,7 +10,7 @@ public static class Ingot
     /// <summary>
     /// Current ingot version
     /// </summary>
-    public static readonly string IngotVersion = "2.0.0-alpha.1";
+    public const string IngotVersion = "2.0.0-alpha.2";
 
     /// <summary>
     /// Writes the ingot version and name to the console at the start of compilation

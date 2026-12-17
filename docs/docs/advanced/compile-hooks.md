@@ -3,6 +3,8 @@
 To run custom logic before or after a content type is written during pack compile, implement `ICompileHooks` and attach it with `[CompileHooks]`:
 
 ```csharp
+using ingot.Core;
+using ingot.Core.Block;
 using ingot.Core.TraitSystem;
 
 public class MyBlockHooks : ICompileHooks
@@ -20,6 +22,11 @@ Hooks run for types registered on the behaviour pack (blocks, items, entities, r
 `PostCompile` may return modified JSON. This can be used for post-processing, formatting of the outputted JSON or to facilitate something that **ingot** does not yet support.
 
 ```csharp
+using ingot.Core;
+using ingot.Core.Block;
+using ingot.Core.TraitSystem;
+using Newtonsoft.Json;
+
 public class DenseLasagnaBlockHooks : ICompileHooks
 {
     public void PreCompile(object inst) => CompilerState.Warn("pre compile hooks!");

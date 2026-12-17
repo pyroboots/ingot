@@ -93,6 +93,7 @@ See [Making an Item](item/item.md) for the full property reference.
 Blocks inherit from `Block` and must provide an `Identifier` and `MaterialInstances` (textures for each face):
 
 ```csharp
+using ingot.Core.Block;
 using ingot.Core.Behaviour.Block;
 using ingot.Core.Common;
 
@@ -130,7 +131,7 @@ Pack pack = Pack.Create(packUuid, "My Addon", "My first ingot pack")
 pack.Compile("./output");
 ```
 
-For pre-configured instances (runtime variants, generators), register through the behaviour pack: `pack.BehaviourPack.AddBlockFromInstance(inst)` (and the matching item/entity/recipe/loot helpers). See [Compiling Instances](advanced/trait-system.md#compiling-instances). For a declarative alternative, implement `IPack` and call `IPack.GetPack<T>()` - see [Advanced Compiling](your-first-pack/advanced-compiling.md#declarative-packs-ipack).
+For pre-configured instances (runtime variants, generators), call the instance overloads directly on the pack: `pack.AddBlock(inst)` (and the matching `AddItem`, `AddEntity`, `AddRecipe`, `AddLootTable` helpers). See [Compiling Instances](advanced/trait-system.md#compiling-instances). For a declarative alternative, implement `IPack` and call `IPack.GetPack<T>()` - see [Advanced Compiling](your-first-pack/advanced-compiling.md#declarative-packs-ipack).
 
 > [!IMPORTANT]
 > Use a **fixed** behaviour-pack UUID in real projects. Generating a new UUID every build makes Minecraft treat each compile as a different pack.
@@ -160,22 +161,21 @@ pack.CompileComMojang("/path/to/games/com.mojang");
 | `output/bp/` | Behaviour pack - blocks, items, recipes, loot tables, manifests |
 | `output/rp/` | Resource pack - textures, `terrain_texture.json`, `item_texture.json` |
 | `output/ingot.log` | Compile-time warnings and info (when `verbose` is `true`, the default) |
-| `output/.ingot` | UUID cache so rebuilds keep stable pack IDs |
 
-> [!CAUTION]
-> If you use static, pre-generated UUIDs, consider `cache: false` (or deleting `.ingot`) when you intentionally change a pack UUID. A stale cache can keep old UUIDs in place.
+> [!IMPORTANT]
+> ingot has no UUID cache file: pass fixed UUID strings to `Pack.Create` and reuse them on every build so Minecraft keeps treating the output as the same pack. A fresh UUID each build creates a new pack in-game.
 
-`CompileMcaddon` stores `.ingot` and `ingot.log` next to the `.mcaddon` file. `CompileComMojang` stores them in the `com.mojang` directory.
+`CompileMcaddon` writes `ingot.log` next to the `.mcaddon` file (when `verbose` is `true`). `CompileComMojang` writes it in the `com.mojang` directory.
 
 > [!WARNING]
-> All three compile methods **delete prior pack output** (`bp/`/`rp/`, development pack folders, or an existing `.mcaddon`) before writing. That keeps rebuilds clean when you remove content, but any hand-edited files inside those folders are wiped. Cache files (`.ingot`) and compile logs (`ingot.log`) in the output directory are preserved.
+> All three compile methods **delete prior pack output** (`bp/`/`rp/`, development pack folders, or an existing `.mcaddon`) before writing. That keeps rebuilds clean when you remove content, but any hand-edited files inside those folders are wiped.
 
 ### Pack UUIDs
 
-The `.ingot` cache file preserves UUIDs across rebuilds when you compile to the same output directory and leave caching enabled.
+UUIDs come from `Pack.Create` (or the `Pack.Uuid` / `Pack.ResourceUuid` properties). Keep them fixed in source control. If you omit the resource UUID, ingot generates a fresh one, so pass it explicitly when you need stable rebuilds.
 
 > [!TIP]
-> With `verbose: true` (the default), info lines print to the console during compile and a short summary (warning/info counts, log path, elapsed time) is written at the end. Full detail is always written to `ingot.log` in the output/cache directory. Pass `verbose: false` in tests or automation for quieter compiles.
+> With `verbose: true` (the default), info lines print to the console during compile and a short summary (warning/info counts, log path, elapsed time) is written at the end. Full detail is always written to `ingot.log` in the output directory. Pass `verbose: false` in tests or automation for quieter compiles.
 
 ### Linking Behaviour and Resource Packs
 
@@ -198,13 +198,10 @@ Some traits also require a higher content `FormatVersion` on the class itself (f
 
 ## Add Textures
 
-Textures declared on your content classes are auto-registered during compile:
+`Item.Texture` and a block's `MaterialInstance.Texture` are texture atlas keys. A block material instance can also carry a source PNG path that ingot auto-registers during compile:
 
 ```csharp
-// Item - optional source PNG path (resolved at compile time)
-public override string? TexturePath => Path.Combine(AppContext.BaseDirectory, "Data", "custom_food.png");
-
-// Block - source path on the material instance
+// Block - source path on the material instance (auto-registered at compile time)
 public override MaterialInstances MaterialInstances => new()
 {
     All = new MaterialInstance("custom_block", MaterialInstance.RenderMethods.Opaque,
@@ -212,7 +209,7 @@ public override MaterialInstances MaterialInstances => new()
 };
 ```
 
-You can also register textures manually - this is the recommended approach when assets are copied to your build output via the `.csproj`:
+For item icons, register the source PNG on the pack (you can also use the `IIcon` trait or a `TextureReference<Item>`). Manual registration is the recommended approach when assets are copied to your build output via the `.csproj`:
 
 ```csharp
 string dataDir = Path.Combine(AppContext.BaseDirectory, "Data");
@@ -284,7 +281,7 @@ dotnet run --project ingot.Example
 
 1. Registers **materials** (palette + stats + craft ingredient) and **patterns** (base texture + optional mortar/inlay overlay + craft catalyst) in `Program.BuildContent()`.
 2. **Recolours** greyscale templates with GIMP-style `.gpl` palettes and composites body + overlay textures with SkiaSharp.
-3. Builds configured `BrickBlock` / `BrickRecipe` **instances** (one per material x pattern x optional overlay combo) and registers them with `BehaviourPack.AddBlockFromInstance` / `AddRecipeFromInstance`.
+3. Builds configured `BrickBlock` / `BrickRecipe` **instances** (one per material x pattern x optional overlay combo) and registers them with `pack.AddBlock(inst)` / `pack.AddRecipe(inst)`.
 4. Adds shapeless crafting (body + catalyst + stone, plus inlay upgrade recipes), MC functions to place/clear a gallery, and a tick service that shows material lore on the action bar.
 
 Current content is roughly **8 materials** (amethyst, copper, diamond, emerald, gold, lapis, netherite, resin) x **20 patterns** (bricks, chiseled, tiles) - hundreds of blocks once same-colour and cross-material inlays are included.

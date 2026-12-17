@@ -12,14 +12,14 @@ using Newtonsoft.Json;
 /// Allows an item to deal damage to all entities detected in a straight line along the user's view vector. Items with this component cannot destroy blocks, as the attack action always takes priority, regardless of what the user is looking at.
 /// </summary>
 [Trait("minecraft:piercing_weapon", TraitSystem.TraitType.Item)]
-[TraitFormatVersion("1.21.90")]
+[TraitFormatVersion("1.26.30")]
 public interface IPiercingWeapon : IItemTrait
 {
     /// <summary>
     /// Defines the reach used when the user is in Creative Mode. Defaults to "reach" if unspecified.
     /// </summary>
     [TraitProperty]
-    public abstract Range CreativeReach { get; }
+    public abstract Range<float> CreativeReach { get; }
     /// <summary>
     /// Added tolerance to the view vector raycast for detecting entity collisions.
     /// </summary>
@@ -29,5 +29,5 @@ public interface IPiercingWeapon : IItemTrait
     /// Defines the range (in blocks) along the user's view vector where entities can be hit. Only targets within this distance are considered. Block collisions between the user and target block damage and its effects.
     /// </summary>
     [TraitProperty]
-    public virtual Range Reach => null;
+    public virtual Range<float> Reach => new() { Min = 0f, Max = 3f };
 }

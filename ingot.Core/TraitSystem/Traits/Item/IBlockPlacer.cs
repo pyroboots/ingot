@@ -12,7 +12,7 @@ using Newtonsoft.Json;
 /// Items with the block_placer component will place a block when used. This component can also be used instead of the "minecraft:icon" component to render the referenced block as the item icon.
 /// </summary>
 [Trait("minecraft:block_placer", TraitSystem.TraitType.Item)]
-[TraitFormatVersion("1.26.0")]
+[TraitFormatVersion("1.26.30")]
 public interface IBlockPlacer : IItemTrait
 {
     /// <summary>

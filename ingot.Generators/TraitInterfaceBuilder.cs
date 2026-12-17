@@ -92,9 +92,21 @@ public class TraitInterfaceBuilder
                 return FormatEitherArray((JArray)value, type);
             return "[]";
         }
+        if (value is JValue jValue)
+            return FormatValue(jValue.Value, type);
+
+        if (t == typeof(JObject) && type.StartsWith("Range<", StringComparison.Ordinal))
+        {
+            JObject range = (JObject)value;
+            string min = range["min"]?.ToString() ?? "0";
+            string max = range["max"]?.ToString() ?? min;
+            string suffix = type.Contains("float", StringComparison.Ordinal) ? "f" : "";
+            return $"new() {{ Min = {min}{suffix}, Max = {max}{suffix} }}";
+        }
+
         if (t == typeof(JObject)) return "null";
 
-        throw new Exception($"could not evaluate type {t.FullName}");
+        return "null";
     }
 
     private static string FormatEitherArray(JArray array, string type)

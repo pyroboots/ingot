@@ -12,7 +12,7 @@ using Newtonsoft.Json;
 /// [EXPERIMENTAL] Adds bundle-specific interactions and tooltip to the item. Requires a "minecraft:storage_item" component.
 /// </summary>
 [Trait("minecraft:bundle_interaction", TraitSystem.TraitType.Item)]
-[TraitFormatVersion("1.21.30")]
+[TraitFormatVersion("1.26.30")]
 public interface IBundleInteraction : IItemTrait
 {
     /// <summary>

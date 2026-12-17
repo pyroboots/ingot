@@ -12,7 +12,7 @@ using Newtonsoft.Json;
 /// Wearable items can be worn by a player in a specified slot.
 /// </summary>
 [Trait("minecraft:wearable", TraitSystem.TraitType.Item)]
-[TraitFormatVersion("1.21.90")]
+[TraitFormatVersion("1.26.30")]
 public interface IWearable : IItemTrait
 {
     /// <summary>Equivalent to <c>slot_weapon_mainhand</c></summary>

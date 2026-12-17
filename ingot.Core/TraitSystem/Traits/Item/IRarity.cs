@@ -12,7 +12,7 @@ using Newtonsoft.Json;
 /// Specifies the base rarity and subsequently color of the item name when the player hovers the cursor over the item.
 /// </summary>
 [Trait("minecraft:rarity", TraitSystem.TraitType.Item)]
-[TraitFormatVersion("1.21.30")]
+[TraitFormatVersion("1.26.30")]
 public interface IRarity : IItemTrait
 {
     /// <summary>

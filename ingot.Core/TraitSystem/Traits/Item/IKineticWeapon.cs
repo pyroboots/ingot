@@ -15,14 +15,14 @@ using Newtonsoft.Json;
 /// Allows an item to deal kinetic damage and its effects. This happens every tick while in use, in a straight line along the user's view vector, with damage computed based on both the user's and the target's velocity projected onto the view vector (via a dot product). The more the user and target move toward each other, and the more this movement is aligned with the user's view vector, the higher the damage. After "damage_multiplier" and "damage_modifier" are applied, the resulting damage is floored to the nearest lower integer.
 /// </summary>
 [Trait("minecraft:kinetic_weapon", TraitSystem.TraitType.Item)]
-[TraitFormatVersion("1.21.90")]
+[TraitFormatVersion("1.26.30")]
 public interface IKineticWeapon : IItemTrait
 {
     /// <summary>
     /// Defines the reach used when the user is in Creative Mode. Defaults to "reach" if unspecified.
     /// </summary>
     [TraitProperty]
-    public abstract Range CreativeReach { get; }
+    public abstract Range<float> CreativeReach { get; }
     /// <summary>
     /// Conditions that need to be satisfied for damage to be applied. If not specified, damage is not applied.
     /// </summary>
@@ -62,5 +62,5 @@ public interface IKineticWeapon : IItemTrait
     /// Defines the range (in blocks) along the user's view vector where entities can be hit. Only targets within this distance are considered. Block collisions between the user and target block damage and its effects.
     /// </summary>
     [TraitProperty]
-    public virtual Range Reach => null;
+    public virtual Range<float> Reach => new() { Min = 0f, Max = 3f };
 }

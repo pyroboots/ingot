@@ -1,13 +1,14 @@
+using ingot.Core;
+using ingot.Core.Common;
+using ingot.Core.Common.SharedConstructs;
 using ingot.Core.TraitSystem;
 
 using Newtonsoft.Json;
 
 using Formatting = ingot.Core.Common.Formatting;
-using Version = ingot.Core.Common.Version;
 
 namespace ingot.Generators;
 
-// record so i can use with
 public record struct ComponentSchema
 {
     public struct ComponentSchemaProperty
@@ -51,6 +52,11 @@ public record struct ComponentSchema
 
 public static class TraitGeneratorV2
 {
+    // schema documents use $id and $schema, which Newtonsoft otherwise reads as reference metadata
+    private static readonly JsonSerializerSettings SchemaJson = new()
+    {
+        MetadataPropertyHandling = MetadataPropertyHandling.Ignore
+    };
     private static readonly Dictionary<string, string> TypeMap = new(StringComparer.OrdinalIgnoreCase)
     {
         ["integer"] = "int",
@@ -58,13 +64,13 @@ public static class TraitGeneratorV2
         ["string"] = "string",
         ["boolean"] = "bool",
         ["number"] = "float",
-        ["BlockDescriptorProxy"] = "BlockTypeDescriptor",
-        ["Block Descriptor Proxy"] = "BlockTypeDescriptor",
-        ["Reference"] = "Identifier",
-        ["Molang string"] = "Molang",
-        ["IntRange"] = "Range",
-        ["FloatRange"] = "Range",
-        ["Fraction"] = "Fraction"
+        ["BlockDescriptorProxy"] = nameof(BlockTypeDescriptor),
+        ["Block Descriptor Proxy"] = nameof(BlockTypeDescriptor),
+        ["Reference"] = nameof(Identifier),
+        ["Molang string"] = nameof(Molang),
+        ["IntRange"] = "Range<int>",
+        ["FloatRange"] = "Range<float>",
+        ["Fraction"] = nameof(Fraction)
     };
 
     private static bool TryMapTitle(string? title, out string mapped)
@@ -96,7 +102,7 @@ public static class TraitGeneratorV2
         // get rid of $refs for clean serialization
         json = JsonResolver.Resolve(json);
 
-        ComponentSchema schema = JsonConvert.DeserializeObject<ComponentSchema>(json);
+        ComponentSchema schema = JsonConvert.DeserializeObject<ComponentSchema>(json, SchemaJson);
         return GenerateTraitFromSchema(schema, ns, type, traitInterface);
     }
 
@@ -378,98 +384,139 @@ public static class TraitGeneratorV2
 
     public static async Task GenerateItemTraits(string outputDir, string token)
     {
-        string treeJson = await RepoTreeCrawler.GetTree("mojang", "bedrock-samples",
-            "metadata/json_schemas/server/item_components", token: token);
-        (string path, string content)[] files = await RepoTreeCrawler.GetFileContentsWithPaths(treeJson, token);
+        Dictionary<string, string> files = await LoadSchemaFiles(token);
+        await GenerateItemTraits(files, outputDir);
+    }
 
-        //Directory.Delete(outputDir, true);
+    public static async Task GenerateBlockTraits(string outputDir, string? token = null)
+    {
+        Dictionary<string, string> files = await LoadSchemaFiles(token);
+        await GenerateBlockTraits(files, outputDir);
+    }
+
+    public static async Task GenerateItemAndBlockTraits(string itemDir, string blockDir, string token)
+    {
+        Dictionary<string, string> files = await LoadSchemaFiles(token);
+        await GenerateItemTraits(files, itemDir);
+        await GenerateBlockTraits(files, blockDir);
+    }
+
+    private static Task GenerateItemTraits(Dictionary<string, string> files, string outputDir)
+    {
+        string indexPath = LatestSchema(files, "server/item/", "Item Components.json");
+        return GenerateFromIndex(files, indexPath, outputDir, "ingot.Core.TraitSystem.Traits.Item",
+            TraitSystem.TraitType.Item, nameof(Core.TraitSystem.Traits.IItemTrait));
+    }
+
+    private static Task GenerateBlockTraits(Dictionary<string, string> files, string outputDir)
+    {
+        string indexPath = LatestSchema(files, "server/block_components/", "Block Components.json");
+        if (Directory.Exists(outputDir)) Directory.Delete(outputDir, true);
+        return GenerateFromIndex(files, indexPath, outputDir, "ingot.Core.TraitSystem.Traits.Block",
+            TraitSystem.TraitType.Block, nameof(Core.TraitSystem.Traits.IBlockTrait));
+    }
+
+    private record ComponentsIndex(
+        [property: JsonProperty("properties")] Dictionary<string, ComponentSchema> Properties,
+        [property: JsonProperty("x-format-version")] string FormatVersion);
+
+    private static async Task GenerateFromIndex(
+        Dictionary<string, string> files,
+        string indexPath,
+        string outputDir,
+        string ns,
+        TraitSystem.TraitType type,
+        string traitInterface)
+    {
+        string resolved = JsonResolver.Resolve(files[indexPath], indexPath, files);
+        ComponentsIndex index = JsonConvert.DeserializeObject<ComponentsIndex>(resolved, SchemaJson)
+            ?? throw new InvalidOperationException($"could not read component index '{indexPath}'");
+
         Directory.CreateDirectory(outputDir);
 
         int c = 0;
-        foreach (var file in files)
+        foreach (var kvp in index.Properties)
         {
             c++;
-            string resolved = JsonResolver.Resolve(file.content);
-            ComponentSchema schema = JsonConvert.DeserializeObject<ComponentSchema>(resolved);
-            bool isComponent = schema.Title.Contains("minecraft:") && !schema.Title.Contains(" ");
+            ComponentSchema schema = kvp.Value;
+            if (string.IsNullOrWhiteSpace(schema.FormatVer))
+                schema.FormatVer = index.FormatVersion;
+
+            // TraitInterfaceBuilder uses Title as the component id
+            string friendlyName = schema.Title;
+            schema.Title = kvp.Key;
+
+            bool isComponent = schema.Title.Contains("minecraft:") && !schema.Title.Contains(' ');
             if (isComponent == false)
             {
-                Console.WriteLine($"({c}/{files.Length}) skipped {schema.Title} - not a component");
+                Console.WriteLine($"({c}/{index.Properties.Count}) skipped {schema.Title} - not a component");
                 continue;
             }
             if (schema.Deprecated == true)
             {
-                Console.WriteLine($"({c}/{files.Length}) skipped {schema.Title} - deprecated");
+                Console.WriteLine($"({c}/{index.Properties.Count}) skipped {schema.Title} - deprecated");
                 continue;
             }
 
-            string iface = GenerateTraitFromSchema(schema, "ingot.Core.TraitSystem.Traits.Item", TraitSystem.TraitType.Item, nameof(Core.TraitSystem.Traits.IItemTrait));
-            string fileName = $"I{Path.GetFileNameWithoutExtension(file.path).Replace(" ", "")}.cs";
+            string iface = GenerateTraitFromSchema(schema, ns, type, traitInterface);
+            string fileStem = type == TraitSystem.TraitType.Block && !string.IsNullOrWhiteSpace(friendlyName)
+                ? Formatting.SnakeToPascalCase(friendlyName.Replace(' ', '_').Replace('-', '_'))
+                : Formatting.SnakeToPascalCase(kvp.Key.Split(':')[^1]);
+            string fileName = $"I{fileStem}.cs";
 
             string path = Path.Combine(outputDir, fileName);
-            if (File.Exists(path))
+            if (File.Exists(path) &&
+                (await File.ReadAllTextAsync(path)).Contains(TraitInterfaceBuilder.AutogeneratedWatermark) == false)
             {
-                if ((await File.ReadAllTextAsync(path)).Contains(TraitInterfaceBuilder.AutogeneratedWatermark) == false)
-                {
-                    Console.WriteLine($"({c}/{files.Length}) skipped {fileName} - dont overwrite custom files");
-                    continue;
-                }
+                Console.WriteLine($"({c}/{index.Properties.Count}) skipped {fileName} - dont overwrite custom files");
+                continue;
             }
-            
-            Console.WriteLine($"({c}/{files.Length}) generated {fileName}");
-            await File.WriteAllTextAsync(Path.Combine(outputDir, fileName), iface);
+
+            Console.WriteLine($"({c}/{index.Properties.Count}) generated {fileName}");
+            await File.WriteAllTextAsync(path, iface);
         }
     }
 
-    // inline attributes on properties what?!
-    record BlockComponentsJson(Dictionary<string, ComponentSchema> properties, [JsonProperty("x-format-version")] string fmtVer);
-    public static async Task GenerateBlockTraits(string outputDir)
+    private static async Task<Dictionary<string, string>> LoadSchemaFiles(string? token)
     {
-        // all in a single file
-        string json = await new HttpClient().GetStringAsync(
-            "https://raw.githubusercontent.com/Mojang/bedrock-samples/refs/heads/main/metadata/json_schemas/server/block_components/1.26.20/Block%20Components.json");
-        json = JsonResolver.Resolve(json);
-        
-        if (Directory.Exists(outputDir)) Directory.Delete(outputDir, true);
-        Directory.CreateDirectory(outputDir);
-        
-        BlockComponentsJson componentsJson = JsonConvert.DeserializeObject<BlockComponentsJson>(json)!;
-        Dictionary<string, ComponentSchema> components = componentsJson.properties
-            .Select(kvp =>
-            {
-                KeyValuePair<string, ComponentSchema> newKvp = new(kvp.Key,
-                    kvp.Value with { FormatVer = componentsJson.fmtVer });
-                return newKvp;
-            }).ToDictionary();
+        string treeJson = await RepoTreeCrawler.GetTree("mojang", "bedrock-samples",
+            "metadata/json_schemas", token: token);
+        (string Path, string Content)[] files = await RepoTreeCrawler.GetFileContentsWithPaths(treeJson, token);
+        return files.ToDictionary(file => file.Path, file => file.Content, StringComparer.Ordinal);
+    }
 
-        int c = 0;
-        foreach (var kvp in components)
+    private static string LatestSchema(Dictionary<string, string> files, string prefix, string fileName)
+    {
+        string? bestPath = null;
+        ingot.Core.Common.Version? best = null;
+        foreach (string path in files.Keys)
         {
-            c++;
-
-            ComponentSchema schema = kvp.Value;
-            // we swap here because TraitInterfaceBuilder relies on Component being the id, not
-            // the human readable name with spaces
-            string friendlyName = schema.Title;
-            schema.Title = kvp.Key;
-            
-            bool isComponent = schema.Title.Contains("minecraft:") && !schema.Title.Contains(" ");
-            if (isComponent == false)
-            {
-                Console.WriteLine($"({c}/{components.Count}) skipped {schema.Title} - not a component");
+            if (!path.StartsWith(prefix, StringComparison.Ordinal) || !path.EndsWith("/" + fileName, StringComparison.Ordinal))
                 continue;
-            }
-            if (schema.Deprecated == true)
-            {
-                Console.WriteLine($"({c}/{components.Count}) skipped {schema.Title} - deprecated");
+            if (path.Contains("/beta/", StringComparison.Ordinal))
                 continue;
+
+            string folder = path.Split('/')[^2];
+            if (!TrySchemaVersion(folder, out ingot.Core.Common.Version? version))
+                continue;
+            if (best is null || version > best)
+            {
+                best = version;
+                bestPath = path;
             }
-
-            string iface = GenerateTraitFromSchema(schema, "ingot.Core.TraitSystem.Traits.Block", TraitSystem.TraitType.Block, nameof(Core.TraitSystem.Traits.IBlockTrait));
-            string fileName = $"I{Path.GetFileNameWithoutExtension(Formatting.SnakeToPascalCase(friendlyName.Replace(" ", "_")))}.cs";
-
-            Console.WriteLine($"({c}/{components.Count}) generated {fileName}");
-            await File.WriteAllTextAsync(Path.Combine(outputDir, fileName), iface);
         }
+
+        return bestPath ?? throw new InvalidOperationException($"no '{fileName}' under '{prefix}'");
+    }
+
+    private static bool TrySchemaVersion(string folder, out ingot.Core.Common.Version? version)
+    {
+        version = null;
+        string[] parts = folder.Split('.');
+        if (parts.Length == 0 || parts.Any(part => part.Length == 0 || part.Any(ch => !char.IsDigit(ch))))
+            return false;
+
+        version = new ingot.Core.Common.Version(folder);
+        return true;
     }
 }

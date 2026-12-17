@@ -1,11 +1,12 @@
 # Making a Block
 
-Blocks in ingot are created by deriving from the abstract `Block` class in `ingot.Core.Behaviour.Block`. Your derived class provides an identifier, material configuration, optional block states, permutations, and behavior via the [trait system](../advanced/trait-system.md).
+Blocks in ingot are created by deriving from the abstract `Block` class in `ingot.Core.Block`. Your derived class provides an identifier, material configuration, optional block states, permutations, and behavior via the [trait system](../advanced/trait-system.md). `MaterialInstances` and `BlockEvents` live in the separate `ingot.Core.Behaviour.Block` namespace.
 
 ## Minimal Block
 
 ```csharp
 using ingot.Core.Behaviour.Block;
+using ingot.Core.Block;
 using ingot.Core.Common;
 
 public class MyBlock : Block
@@ -100,6 +101,7 @@ Most block functionality comes from implementing [traits](../advanced/trait-syst
 
 ```csharp
 using ingot.Core.Behaviour.Block;
+using ingot.Core.Block;
 using ingot.Core.Common;
 using ingot.Core.TraitSystem.Traits.Block;
 
@@ -178,12 +180,12 @@ pack.AddBlockTexture("block_of_dense_lasagna", Path.Combine(dataDir, "dense_lasa
 pack.Compile("./output");
 ```
 
-To register a pre-configured instance (for example after mutating fields at runtime), use the behaviour pack:
+To register a pre-configured instance (for example after mutating fields at runtime), pass it directly to the pack:
 
 ```csharp
 DenseLasagnaBlock variant = new DenseLasagnaBlock();
 // ... configure variant ...
-pack.BehaviourPack.AddBlockFromInstance(variant);
+pack.AddBlock(variant);
 ```
 
 `Block.Compile(Type)`, `Block.Compile<T>()`, and `Block.CompileFromInstance(inst)` are available when you need JSON without a full pack compile.
@@ -221,7 +223,8 @@ See the [Resource Packs & Textures](../resource-packs.md) guide for details on a
 
 ```csharp
 using ingot.Core.Behaviour.Block;
-using ingot.Core.Behaviour.Block.BlockTraits;
+using ingot.Core.Block;
+using ingot.Core.Block.BlockTraits;
 using ingot.Core.Common;
 
 using Version = ingot.Core.Common.Version;

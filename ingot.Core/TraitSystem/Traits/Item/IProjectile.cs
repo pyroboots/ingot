@@ -12,17 +12,17 @@ using Newtonsoft.Json;
 /// Projectile items shoot out, like an arrow.
 /// </summary>
 [Trait("minecraft:projectile", TraitSystem.TraitType.Item)]
-[TraitFormatVersion("1.20.50")]
+[TraitFormatVersion("1.26.70")]
 public interface IProjectile : IItemTrait
 {
     /// <summary>
-    /// Specifies how long a player must charge a projectile for it to critically hit.
+    /// Specifies the minimum launch power a player must reach for the projectile to critically hit. Negative values disable critical hits.
     /// </summary>
     [TraitProperty]
-    public virtual float MinimumCriticalPower => 0;
+    public virtual float MinimumCriticalPower => -1;
     /// <summary>
     /// Which entity is to be fired as a projectile.
     /// </summary>
     [TraitProperty]
-    public abstract Identifier ProjectileEntity { get; }
+    public abstract string ProjectileEntity { get; }
 }

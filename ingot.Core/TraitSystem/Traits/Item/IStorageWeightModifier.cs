@@ -12,7 +12,7 @@ using Newtonsoft.Json;
 /// Specifies the maximum weight limit that a storage item can hold
 /// </summary>
 [Trait("minecraft:storage_weight_modifier", TraitSystem.TraitType.Item)]
-[TraitFormatVersion("1.21.60")]
+[TraitFormatVersion("1.26.30")]
 public interface IStorageWeightModifier : IItemTrait
 {
     /// <summary>

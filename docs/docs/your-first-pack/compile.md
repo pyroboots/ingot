@@ -12,7 +12,7 @@ Data/
   compact_dirt.png   # block texture
 ```
 
-If a class already sets `TexturePath` / `MaterialInstance` source paths under `Data/`, auto-registration is enough. You can still register manually for clarity or overrides.
+Block `MaterialInstance` source paths under `Data/` are auto-registered during compile. Item icons are atlas keys with no source-path property, so register their PNGs with `pack.AddItemTexture(...)` (or use the `IIcon` trait / a `TextureReference<Item>`). You can still register block textures manually for clarity or overrides.
 
 > [!TIP]
 > Placeholder art is fine while learning. Solid-colour PNGs will still show up in-game.
@@ -58,7 +58,7 @@ pack.Compile("./output");
 | `AddItem` / `AddBlock` / `AddEntity` / `AddRecipe` | Registers content types for compile |
 | `AddEntity` | Also discovers nested/matching `ClientEntity` when `discoverClient` is true (default) |
 | `AddItemTexture` / `AddBlockTexture` | Manual RP texture entries |
-| `Compile` | Writes `bp/`, `rp/`, `ingot.log`, and `.ingot` cache under the output directory |
+| `Compile` | Writes `bp/`, `rp/`, and `ingot.log` under the output directory |
 
 > [!IMPORTANT]
 > Use a **fixed** behaviour-pack UUID. A new UUID every build makes Minecraft treat each compile as a different pack. Generate one once (any UUID v4) and keep it in source control.
@@ -80,7 +80,6 @@ You should see console lines while content compiles (verbose mode is on by defau
 | `output/bp/` | Behaviour pack - items, blocks, entities, recipes, loot, manifests |
 | `output/rp/` | Resource pack - textures, `item_texture.json`, `terrain_texture.json`, client entities |
 | `output/ingot.log` | Compile warnings and info |
-| `output/.ingot` | UUID cache for stable rebuilds |
 
 > [!WARNING]
 > `Compile` **deletes** existing `bp/` and `rp/` under the output directory before writing. Do not hand-edit files inside those folders if you expect them to survive the next run.

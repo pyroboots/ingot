@@ -84,7 +84,7 @@ public class DirtSoupItem : Item, IFood, IUseAnimation, IUseModifiers
     float IFood.SaturationModifier => 0.6f;
     bool IFood.CanAlwaysEat => true;
     // warning: dirt is not as nutritious in real life
-    dynamic IFood.UsingConvertsTo => "minecraft:bowl";
+    Either<string, Dictionary<string, string>> IFood.UsingConvertsTo => "minecraft:bowl";
 
     // IUseAnimation
     string IUseAnimation.Value => "eat";
@@ -92,7 +92,7 @@ public class DirtSoupItem : Item, IFood, IUseAnimation, IUseModifiers
     // IUseModifiers
     float IUseModifiers.UseDuration => 1.6f;
     float IUseModifiers.MovementModifier => 0.35f;
-    string IUseModifiers.StartUsing => IUseModifiers.StartUsing_Always;
+    string IUseModifiers.StartUsing => IUseModifiers.Startusing_Always;
 
     // StartSound is abstract; exclude it when you have no start sound
     [IngotExclude]
@@ -103,16 +103,16 @@ public class DirtSoupItem : Item, IFood, IUseAnimation, IUseModifiers
 > [!TIP]
 > Prefer **explicit interface implementation** (`int IFood.Nutrition => ...`). It avoids name clashes between traits and keeps the public surface of your class clean.
 
-### Texture path (optional but recommended)
+### Icon texture (optional but recommended)
 
-If you put a PNG at `Data/dirt_soup.png` and copy `Data/` to the build output (see [Setup](setup.md)), you can auto-register the icon from the class:
+`DirtSoupItem.Texture` is a texture atlas key (`dirt_soup`). It has no source-path property; register the PNG on the pack in `Program.cs` (you can also use the `IIcon` trait or a `TextureReference<Item>`):
 
 ```cs
-public override string? TexturePath =>
-    Path.Combine(AppContext.BaseDirectory, "Data", "dirt_soup.png");
+string dataDir = Path.Combine(AppContext.BaseDirectory, "Data");
+pack.AddItemTexture("dirt_soup", Path.Combine(dataDir, "dirt_soup.png"));
 ```
 
-You can also register textures manually in `Program.cs` later with `pack.AddItemTexture(...)` - both approaches are valid. Manual registration wins if both are set.
+Copy `Data/` to the build output as shown in [Setup](setup.md) so the path resolves at compile time.
 
 ## Adding a Recipe
 
@@ -163,19 +163,16 @@ public class DirtSoupItem : Item, IFood, IUseAnimation, IUseModifiers
     public override string Texture => "dirt_soup";
     public override string DisplayName => "Dirt Soup";
 
-    public override string? TexturePath =>
-        Path.Combine(AppContext.BaseDirectory, "Data", "dirt_soup.png");
-
     int IFood.Nutrition => 3;
     float IFood.SaturationModifier => 0.6f;
     bool IFood.CanAlwaysEat => true;
-    dynamic IFood.UsingConvertsTo => "minecraft:bowl";
+    Either<string, Dictionary<string, string>> IFood.UsingConvertsTo => "minecraft:bowl";
 
     string IUseAnimation.Value => "eat";
 
     float IUseModifiers.UseDuration => 1.6f;
     float IUseModifiers.MovementModifier => 0.35f;
-    string IUseModifiers.StartUsing => IUseModifiers.StartUsing_Always;
+    string IUseModifiers.StartUsing => IUseModifiers.Startusing_Always;
 
     [IngotExclude]
     string IUseModifiers.StartSound => null!;

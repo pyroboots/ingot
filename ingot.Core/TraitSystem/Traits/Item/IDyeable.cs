@@ -12,7 +12,7 @@ using Newtonsoft.Json;
 /// 
 /// </summary>
 [Trait("minecraft:dyeable", TraitSystem.TraitType.Item)]
-[TraitFormatVersion("1.21.30")]
+[TraitFormatVersion("1.26.30")]
 public interface IDyeable : IItemTrait
 {
     /// <summary>

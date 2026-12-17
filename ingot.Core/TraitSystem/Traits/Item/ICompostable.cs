@@ -12,7 +12,7 @@ using Newtonsoft.Json;
 /// Specifies that an item is compostable and provides the chance of creating a composting layer in the composter
 /// </summary>
 [Trait("minecraft:compostable", TraitSystem.TraitType.Item)]
-[TraitFormatVersion("1.21.50")]
+[TraitFormatVersion("1.26.30")]
 public interface ICompostable : IItemTrait
 {
     /// <summary>

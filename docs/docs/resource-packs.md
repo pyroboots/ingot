@@ -24,7 +24,7 @@ const string packUuid = "77f1fef2-bb39-411a-b25c-ae475c21169f";
 
 Pack pack = Pack.Create(packUuid, "My Addon", "Example with resources")
     .AddBlock<MyBlock>()              // textures declared on the block class
-    .AddItem<MyItem>()                // icon path declared on the item class
+    .AddItem<MyItem>()                // icon registered via TextureReference<MyItem> or AddItemTexture
     .AddEntity<MyEntity>()
     .AddClientEntity<MyClientEntity>(); // materials / textures / geometry short-names
 
@@ -37,15 +37,17 @@ pack.Compile("./output");
 On the behaviour / client side, provide optional source PNG paths:
 
 ```csharp
+using ingot.Core.Behaviour.Block;
+using ingot.Core.Resource.Referencers;
+
 // MyBlock.cs
 public override MaterialInstances MaterialInstances => new()
 {
     All = new MaterialInstance("my_block", MaterialInstance.RenderMethods.Opaque, "assets/my_block.png")
 };
 
-// MyItem.cs
-public override string Texture => "my_item";
-public override string? TexturePath => "assets/my_item.png";
+// MyItem.cs - the TextureReference registers the PNG and converts to its atlas key
+public override string Texture => new TextureReference<MyItem>("assets/my_item.png");
 
 // MyClientEntity.cs
 public override string DefaultTexture => "textures/entity/my_entity";
@@ -66,20 +68,20 @@ pack.AddBlockTexture("custom_key", "assets/custom.png")
 
 Key `Pack` members:
 
-- `Create(string behaviourUuid, string name, string description, ...)` - creates behaviour and resource packs with `LinkPacks = true`.
+- `Create(string behaviourUuid, string name, string description, string? resourceUuid = null)` - creates a single `Pack` with linked behaviour/resource metadata (`LinkPacks = true`).
 - `AddBlock<T>()`, `AddItem<T>()`, `AddEntity<T>()`, `AddRecipe<T>()`, `AddLootTable<T>()` - register content (fluent, returns `Pack`).
-- `AddBlockTexture(string key, string sourcePngPath)` - manual block texture override.
-- `AddItemTexture(string key, string sourcePngPath)` - manual item texture override.
-- `AddEntityTexture(string key, string sourcePngPath)` - entity texture under `textures/entity/`.
-- `AddGeometry(string identifier, string sourceGeoJsonPath, string? rpName = null, string modelsSubdir = "blocks")` - register a geometry file (`.geo.json`) under `models/{modelsSubdir}/`.
-- `AddEntityGeometry(string identifier, string sourceGeoJsonPath, string? rpName = null)` - entity geometry under `models/entity/` (shorthand for `AddGeometry(..., modelsSubdir: "entity")`).
-- `AddAnimation(string sourceJsonPath, string rpName)` - animation JSON under `animations/{rpName}.json`.
+- `AddBlockTexture(string key, string path, string? rpName = null)` - manual block texture override.
+- `AddItemTexture(string key, string path, string? rpName = null)` - manual item texture override.
+- `AddEntityTexture(string key, string path, string? rpName = null)` - entity texture under `textures/entity/`.
+- `AddGeometry(string identifier, string path, string? rpName = null)` - register a geometry file (`.geo.json`) under `models/blocks/`.
+- `AddEntityGeometry(string identifier, string path, string? rpName = null)` - entity geometry under `models/entity/`.
+- `AddAnimation(string identifier, string sourceJsonPath)` - animation JSON under `animations/{identifier}.json`.
 - `AddParticle(string identifier, string sourceJsonPath, string? rpName = null)` - register a particle effect JSON under `particles/`.
-- `AddParticleTexture(string key, string sourcePngPath, string? rpName = null)` - particle texture PNG under `textures/particles/`.
+- `AddParticleTexture(string key, string sourcePngPath)` - particle texture PNG under `textures/particle/`.
 - `AddUi(string sourceJsonPath, string? rpName = null, bool? includeInUiDefs = null)` - JSON UI under `ui/` (`.json` / `.jsonc`).
-- `AddUiTexture(string key, string sourcePngPath, string? rpName = null)` - UI texture PNG under `textures/ui/`.
+- `AddUiTexture(string key, string sourcePngPath)` - UI texture PNG under `textures/ui/`.
 - `AddResourceFile(string sourcePath, string relativePath)` - copy any file into the resource pack at a caller-specified path.
-- `AddResourceTree(string sourceDir, string? relativePrefix = null)` - copy a directory tree into the resource pack.
+- `AddResourceTree(string root, string relativeRoot = "")` - copy a directory tree into the resource pack.
 - `AddScriptFile(string sourcePath, string? relativePath = null)` - copy a Script API helper module into `bp/scripts/`.
 - `AddClientEntity<T>()` - resource-pack client entity (materials, textures, geometry, spawn egg, and related fields).
 - `AddRenderController<T>()` - custom render controller; simple per-entity controllers are auto-emitted when a client entity lists them.
@@ -92,7 +94,7 @@ Key `Pack` members:
 - `ScriptApiModules` - Script API module dependencies (defaults to `@minecraft/server` 2.8.0).
 - `ScriptEntryBody` - optional `ScriptHandler` whose body is appended to generated `scripts/main.js` after block/item event, service, and script-event imports (only when at least one script registry entry exists).
 - `MinEngineVersion` - minimum game version in pack manifests (defaults to `1.21.90`, matching default block/item format versions for Custom Components V2).
-- `PackVersion`, `Authors`, `OmitMetadata`, `LinkPacks` - pack metadata and cross-dependencies.
+- `PackVersion`, `Authors`, `Uuid`, `ResourceUuid`, `LinkPacks` - pack metadata and cross-dependencies.
 
 The behaviour pack manifest includes a script module only when block/item events, services, or script events produce at least one script registry entry.
 
@@ -102,7 +104,7 @@ The behaviour pack manifest includes a script module only when block/item events
 - `CompileComMojang(string comMojangPath)` - deletes any existing development pack folders, then compiles directly into `development_behavior_packs/{Name} BP/` and `development_resource_packs/{Name} RP/` under a `com.mojang` folder.
 
 > [!WARNING]
-> All three compile methods **delete prior pack output** before writing so stale files are not left behind. Hand-edited files inside those output folders are wiped. `.ingot` cache files and `ingot.log` in the output directory are preserved.
+> All three compile methods **delete prior pack output** before writing so stale files are not left behind. Hand-edited files inside those output folders are wiped. `ingot.log` in the output directory is preserved. `CompileMcaddon` writes that log next to the `.mcaddon` when `verbose` is `true`.
 
 > [!TIP]
 > With `verbose: true` (the default), info lines print to the console and a short summary is written at the end. Full detail lands in `ingot.log`. Pass `verbose: false` in tests or automation for quieter compiles.
@@ -141,7 +143,7 @@ pack.CompileComMojang(
 ```
 
 > [!NOTE]
-> The lower-level `BehaviourPack` and `ResourcePack` types are still available if you need direct access. `Pack` is the recommended developer surface.
+> There are no separate behaviour and resource pack objects (the old `BehaviourPack` and `ResourcePack` types were removed). `Pack` owns both sides: its `Textures`, `Models`, `Animations`, `Particles`, `Ui`, `SoundDefinitions`, `GameEventSounds`, `Texts`, `Splashes`, `ClientBlockDefinitions`, `ClientBiomeDefinitions`, `BehaviourFiles` and `ResourceFiles` properties are the resource managers, while the fluent `Pack.Add*` methods are the recommended entry points.
 
 ## Texture Keys - the Bridge Between Behaviour and Resources
 
@@ -155,7 +157,7 @@ The strings you write for blocks and items are **atlas keys**, not file paths:
 
 These keys become real images when you either:
 
-1. Provide a `SourcePath` on the `MaterialInstance` or `TexturePath` on the `Item` (auto-registered during compile), or
+1. Provide a `SourcePath` on the `MaterialInstance` or use a `TextureReference<Item>` as the `Item.Texture` value (auto-registered during compile), or
 2. Register them manually with `Pack.AddBlockTexture` / `Pack.AddItemTexture`.
 
 > [!WARNING]
@@ -186,9 +188,9 @@ Particle effects are resource-pack JSON files under `rp/particles/`. ingot does 
 | Method | Output | Description |
 |--------|--------|-------------|
 | `Pack.AddParticle(identifier, sourceJsonPath, rpName?)` | `rp/particles/{rpName}.json` | Registers a particle effect file. |
-| `Pack.AddParticleTexture(key, sourcePngPath, rpName?)` | `rp/textures/particles/{rpName}.png` | Registers a PNG used by particle `basic_render_parameters.texture`. |
+| `Pack.AddParticleTexture(key, sourcePngPath)` | `rp/textures/particle/{key}.png` | Registers a PNG used by particle `basic_render_parameters.texture`. |
 
-Both methods are fluent (return `Pack`) and forward to the same APIs on `ResourcePack`.
+Both methods are fluent (return `Pack`) and forward to `Pack.Particles` (`ParticleManager`) and `Pack.Textures` (`TextureManager`).
 
 **`AddParticle` parameters**
 
@@ -202,13 +204,12 @@ Both methods are fluent (return `Pack`) and forward to the same APIs on `Resourc
 
 | Parameter | Required | Description |
 |-----------|----------|-------------|
-| `key` | yes | Logical key / relative path under `textures/particles/` (for example `sparkle` or `effects/sparkle`). |
+| `key` | yes | Logical key / relative path under `textures/particle/` (for example `sparkle` or `effects/sparkle`). |
 | `sourcePngPath` | yes | Path to the source PNG on disk. |
-| `rpName` | no | Output relative path under `textures/particles/`. Defaults to `key`. |
 
 Empty `identifier` / `key` or empty source paths throw `ArgumentException` at registration. Missing source files throw `FileNotFoundException` at compile time.
 
-Registered ids are visible on `ResourcePack.ParticleIds` and `ResourcePack.ParticleTextureKeys`.
+Registered ids are visible on `Pack.ParticleIds` and `Pack.ParticleTextureKeys`.
 
 ### Example
 
@@ -236,7 +237,7 @@ pack.Compile("./output");
 Compile output:
 
 - `rp/particles/sparkle.json`
-- `rp/textures/particles/sparkle.png`
+- `rp/textures/particle/sparkle.png`
 - `rp/particles/effects/heavy_smoke.json`
 
 Wire the texture path inside your particle JSON (no file extension):
@@ -249,7 +250,7 @@ Wire the texture path inside your particle JSON (no file extension):
       "identifier": "mynamespace:sparkle",
       "basic_render_parameters": {
         "material": "particles_alpha",
-        "texture": "textures/particles/sparkle"
+        "texture": "textures/particle/sparkle"
       }
     },
     "components": { }
@@ -297,7 +298,7 @@ pack.AddGeometry("geometry.my_block", sourcePath, rpName: "custom_name");
 // -> rp/models/blocks/custom_name.geo.json
 ```
 
-The fourth parameter `modelsSubdir` defaults to `"blocks"`. Use `"entity"` (or `AddEntityGeometry`) for client-entity models:
+`Pack.AddGeometry` writes under `models/blocks/` by default. For client-entity models, use `AddEntityGeometry` (or `Pack.Models.Add(..., modelsSubdir: "entity")`):
 
 ```csharp
 pack.AddEntityGeometry("geometry.my_mob", Path.Combine(dataDir, "my_mob.geo.json"));
@@ -330,7 +331,7 @@ pack.AddEntityGeometry("geometry.my_mob", Path.Combine(dataDir, "my_mob.geo.json
 Register authored animation (or animation controller) JSON files:
 
 ```csharp
-pack.AddAnimation(Path.Combine(dataDir, "my_entity.animation.json"), "my_entity");
+pack.AddAnimation("my_entity", Path.Combine(dataDir, "my_entity.animation.json"));
 // -> rp/animations/my_entity.json
 ```
 
@@ -343,7 +344,7 @@ Reference the animation ids from `ClientEntity.Animations` and drive them via `S
 | Method | Output | Description |
 |--------|--------|-------------|
 | `Pack.AddResourceFile(sourcePath, relativePath)` | `rp/{relativePath}` | Copies one file as-is. |
-| `Pack.AddResourceTree(sourceDir, relativePrefix?)` | `rp/{prefix}/...` | Copies a directory tree. Junk files (`Gallery.cache`, dotfiles) are skipped. |
+| `Pack.AddResourceTree(root, relativeRoot?)` | `rp/{relativeRoot}/...` | Copies a directory tree. Junk files (`Gallery.cache`, dotfiles) are skipped. |
 | `Pack.AddUi(sourceJsonPath, rpName?, includeInUiDefs?)` | `ui/{rpName}.json` or `.jsonc` | `.jsonc` sources keep that extension so `_ui_defs.json` can list them. Pass `includeInUiDefs: false` for vanilla overlays (`server_form`, `ui_common`). |
 | `Pack.AddScriptFile(sourcePath, relativePath?)` | `bp/scripts/{relativePath}` | Copies a Script API helper module as-is (not imported from `main.js`). Leading `import` statements in `ScriptHandler.FromFile` bodies are hoisted to the generated script. |
 
@@ -390,7 +391,7 @@ When `Pack.Compile` runs, the resource side produces (among other folders):
 - `rp/models/entity/<name>.geo.json` - entity geometry (from `AddEntityGeometry`)
 - `rp/animations/<name>.json` - animations (from `AddAnimation`)
 - `rp/particles/<name>.json` - particle effects (from `AddParticle`)
-- `rp/textures/particles/<key>.png` - particle textures (from `AddParticleTexture`)
+- `rp/textures/particle/<key>.png` - particle textures (from `AddParticleTexture`)
 - `rp/entity/<name>.json` - client entities (from `AddClientEntity`)
 - `rp/render_controllers/<name>.json` - render controllers (registered or auto-emitted)
 - `rp/sounds.json` - `entity_sounds.entities` when any client entity defines `EntitySounds`
@@ -453,7 +454,7 @@ pack.AddBlockTexture("block_of_dense_lasagna", Path.Combine(dataDir, "dense_lasa
     .AddEntityTexture("my_entity", Path.Combine(dataDir, "my_entity.png"));
 ```
 
-Alternatively, reference paths from definitions via `MaterialInstance` `SourcePath`, `Item.TexturePath`, or `ClientEntity.DefaultTexturePath`. Paths are resolved with `Path.GetFullPath` at registration time.
+Alternatively, register paths from definitions via `MaterialInstance.SourcePath`, a `TextureReference<Item>` used as `Item.Texture`, or `ClientEntity.DefaultTexturePath`. Paths are resolved with `Path.GetFullPath` at registration time.
 
 You can share the same PNG file under different keys or even register the same key for both a block and an item if that makes sense for your design.
 
@@ -496,7 +497,7 @@ See the [`ingot.Example`](https://github.com/pyroboots/ingot/tree/master/ingot.E
 - Item textures via `item_texture.json` (auto or `AddItemTexture`)
 - Entity textures as loose PNGs under `textures/entity/` (`DefaultTexturePath` or `AddEntityTexture`)
 - Extra client-entity texture short-names via `ClientEntity.ExtraTextures` (JSON paths only; register PNGs with `AddEntityTexture` as needed)
-- Particle effects via `AddParticle` (JSON under `particles/`) and particle textures via `AddParticleTexture` (`textures/particles/`)
+- Particle effects via `AddParticle` (JSON under `particles/`) and particle textures via `AddParticleTexture` (`textures/particle/`)
 - Client entities (`AddClientEntity`) and render controllers (`AddRenderController` / auto-emit)
 - Entity sound mappings via `ClientEntity.EntitySounds` into `rp/sounds.json` (`entity_sounds.entities`)
 - Sound definitions via `RegisterSoundDefinition` (`sound_definitions.json` + optional source audio copy)
@@ -507,7 +508,7 @@ See the [`ingot.Example`](https://github.com/pyroboots/ingot/tree/master/ingot.E
 > [!NOTE]
 > **Not yet first-class:** texture variations / weighted atlas textures, flipbook (animated) textures, PBR texture sets, attachable registration, music discs as C# types, generating particle effect JSON from a C# DSL (register authored `.json` files with `AddParticle` instead), and auto-registration of source PNGs for *extra* attributed client-entity textures (only `DefaultTexturePath` auto-registers; use `AddEntityTexture` for the rest, including keys listed in `ExtraTextures`).
 
-An empty `ResourcePack` (no textures or client entities) is still valid - it produces the standard folder skeleton without custom content.
+An empty `Pack` (no textures or client entities) is still valid - it produces the standard folder skeleton without custom content.
 
 ## See Also
 
@@ -516,6 +517,6 @@ An empty `ResourcePack` (no textures or client entities) is still valid - it pro
 - [Making an Entity](entity/entity.md) and [Client Entities & Render Controllers](entity/client-entity.md)
 - [Block Events](block/block-events.md) and [Script Services and Events](script-services.md)
 - [Block Permutations](block/block-permutations.md)
-- API reference for `Pack.AddParticle` / `Pack.AddParticleTexture` and `ResourcePack`
+- API reference for `Pack`, `Pack.AddParticle`, and `Pack.AddParticleTexture`
 
 Declare keys/paths on your content types, optionally provide source PNGs, and `Pack.Compile` writes the resource pack.

@@ -24,7 +24,7 @@ public interface IEntityPlacer : IItemTrait
     /// The entity to be placed in the world.
     /// </summary>
     [TraitProperty]
-    public abstract Identifier Entity { get; }
+    public abstract string Entity { get; }
     /// <summary>
     /// List of block descriptors of the blocks that this item can be used on. If left empty, all blocks will be allowed.
     /// </summary>

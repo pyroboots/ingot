@@ -203,7 +203,7 @@ public class HealingBerryItem : Item, IFood, IUseModifiers
 
     // IUseModifiers (MovementModifier and StartSound are abstract)
     float IUseModifiers.MovementModifier => 0.35f;
-    string IUseModifiers.StartSound => "random.eat";
+    string IUseModifiers.StartSound => "eat";
     float IUseModifiers.UseDuration => 1.6f;
 }
 ```

@@ -126,7 +126,7 @@ All = new MaterialInstance("custom_foliage", MaterialInstance.RenderMethods.Alph
 
 ## In the Generated JSON
 
-The `MaterialInstances.Compile` method produces output like:
+Serializing a `MaterialInstances` value (via its `JsonConverter`) produces output like:
 
 ```json
 "minecraft:material_instances": {

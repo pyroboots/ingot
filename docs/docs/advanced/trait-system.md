@@ -9,7 +9,7 @@ Most **item** and **block** traits come from Bedrock JSON schemas via [`TraitGen
 To add behavior to a block or item, simply have your class implement the desired trait interfaces:
 
 ```csharp
-using ingot.Core.Behaviour.Block;
+using ingot.Core.Block;
 using ingot.Core.TraitSystem.Traits.Block;
 
 public class MyBlock : Block, IDestructibleByMining, IGeometry, ITick
@@ -51,9 +51,9 @@ public class LasagnaItem : Item, IFood, IBlockPlacer
     // Explicit implementations for the trait properties
     int IFood.Nutrition => 5;
     float IFood.SaturationModifier => 0.9f;
-    dynamic IFood.UsingConvertsTo => "minecraft:bowl";
+    Either<string, Dictionary<string, string>> IFood.UsingConvertsTo => "minecraft:bowl";
 
-    string IBlockPlacer.Block => "test:block_of_dense_lasagna";
+    Identifier IBlockPlacer.Block => "test:block_of_dense_lasagna";
     bool IBlockPlacer.ReplaceBlockItem => true;
 }
 ```
@@ -121,11 +121,11 @@ public override Version FormatVersion => new(1, 26, 30);
 
 ## Shared Constructs
 
-`ingot.Core.Common.SharedConstructs` still has typed helpers for Bedrock [shared constructs](https://wiki.bedrock.dev/documentation/shared-constructs). Regenerated item and block traits currently emit `string`, `dynamic`, or `string[]` when the schema type cannot be resolved, so you usually assign a string:
+`ingot.Core.Common.SharedConstructs` still has typed helpers for Bedrock [shared constructs](https://wiki.bedrock.dev/documentation/shared-constructs). Regenerated item and block traits use typed wrappers (`Identifier`, `Either<...>`), and fall back to `string`, `dynamic`, or `string[]` when the schema type cannot be resolved. Assign the value using the declared property type (implicit conversions from `string` are available):
 
 ```csharp
-dynamic IFood.UsingConvertsTo => "minecraft:bowl";
-string IBlockPlacer.Block => "test:block_of_dense_lasagna";
+Either<string, Dictionary<string, string>> IFood.UsingConvertsTo => "minecraft:bowl";
+Identifier IBlockPlacer.Block => "test:block_of_dense_lasagna";
 ```
 
 Use the descriptor types in hand-written traits, vanilla block helpers, or anywhere you want the extra compile-time shape:
@@ -133,8 +133,7 @@ Use the descriptor types in hand-written traits, vanilla block helpers, or anywh
 | Type | Role |
 |------|------|
 | `ItemTypeDescriptor` | Item id reference. Compiles as a bare identifier string. Implicit from `string` and `Item`. |
-| `BlockTypeDescriptor` | Block id reference. Implicit from `string` and `Block`. |
-| `BlockPermutationDescriptor` | Block id plus required states. |
+| `BlockTypeDescriptor` | Block id reference, optionally with required states. Implicit from `string` and `Block`. |
 | `ItemTagsDescriptor` | Tag matchers (`any` / `all` tags compiled to Molang). |
 | `Range` | Min/max float range object (`{ "min": ..., "max": ... }`). |
 | `Fraction` | Numerator/denominator fraction object. |
@@ -146,6 +145,7 @@ Related: `Identifier` supports implicit conversion to/from `string`, plus helper
 When a component is not covered by a generated trait interface (or you need a one-off hand-built component), override `DynamicTraits` on `Block`, `Item`, `Entity`, or `BlockPermutation`:
 
 ```csharp
+using ingot.Core.Block;
 using ingot.Core.Behaviour.Block;
 using ingot.Core.Common;
 using ingot.Core.TraitSystem;
@@ -193,6 +193,7 @@ Some Bedrock components are not objects. They are written as a single scalar nex
 Most of those are already covered by base-class shortcuts (`DisplayName`, `Replaceable`, and similar). When you need a one-off single-value component that ingot does not expose, override `Singles` on `Block`, `Item`, `Entity`, or `BlockPermutation`:
 
 ```csharp
+using ingot.Core.Block;
 using ingot.Core.Behaviour.Block;
 using ingot.Core.Common;
 
@@ -267,13 +268,13 @@ public class MyFlyingMob : Entity, IEntityPresetFlying
 {
     public override Identifier Identifier => new("mynamespace:flying_mob");
 
-    dynamic ITypeFamily.Family => "mob";
+    Either<string, string[]> ITypeFamily.Family => "mob";
     int IHealth.Max => 20;
     dynamic IDespawn.DespawnFromDistance => null;
     EntityFilter IDespawn.Filters => null;
 
     float IMovement.Max => 6;
-    float IMovement.Value => 3;
+    Either<float, FloatRange> IMovement.Value => 3f;
     string[] INavigationFly.BlocksToAvoid => [];
     float IBehaviorFloatWander.FloatDuration => 6f;
 }
@@ -352,19 +353,18 @@ MyBlock soft = new MyBlock(); // or a type with mutable members
 string softJson = Block.CompileFromInstance(soft);
 ```
 
-`BehaviourPack` also accepts pre-built instances so pack compile uses the same objects you configured:
+`Pack` also accepts pre-built instances so pack compile uses the same objects you configured:
 
 ```csharp
-pack.BehaviourPack
-    .AddBlockFromInstance(soft)
-    .AddItemFromInstance(myItem)
-    .AddEntityFromInstance(myEntity)
-    .AddRecipeFromInstance(myRecipe)
-    .AddLootTableFromInstance(myLoot);
+pack.AddBlock(soft)
+    .AddItem(myItem)
+    .AddEntity(myEntity)
+    .AddRecipe(myRecipe)
+    .AddLootTable(myLoot);
 ```
 
 Type-based `Pack.AddBlock<T>()` / `AddItem<T>()` / etc. still construct a default instance and remain the usual path for ordinary content classes.
 
 ## Summary
 
-The trait system lets you compose block, item, and entity behavior using ordinary C# interface inheritance, plus optional `DynamicTraits` for object components without a generated interface and `Singles` for scalar single-value components. Regenerated traits typically use `string` / `dynamic` for identifiers and unresolved schema types; [shared constructs](#shared-constructs) remain available for hand-written traits. The result stays readable, refactorable, and type-safe while still producing the exact JSON format that Minecraft Bedrock expects.
+The trait system lets you compose block, item, and entity behavior using ordinary C# interface inheritance, plus optional `DynamicTraits` for object components without a generated interface and `Singles` for scalar single-value components. Regenerated traits use typed wrappers such as `Identifier` and `Either<...>`, falling back to `dynamic` / `string` for unresolved schema types; [shared constructs](#shared-constructs) remain available for hand-written traits. The result stays readable, refactorable, and type-safe while still producing the exact JSON format that Minecraft Bedrock expects.

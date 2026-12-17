@@ -41,13 +41,13 @@ The `TraitProperty` attribute is placed on properties inside a trait interface. 
 ```csharp
 // will be serialised
 [TraitProperty]
-public virtual Vector3 Origin => new Vector3([-8, 0, -8]);
+public virtual dynamic Origin => new int[] { -8, 0, -8 };
 
 // will be serialised
 [TraitProperty]
-public virtual Vector3 Size => new Vector3([16, 24, 16]);
+public virtual dynamic Size => new int[] { 16, 24, 16 };
 
-// will NOT serialised
+// will NOT be serialised
 public virtual string SomeRandomMember => "pyroboots.vercel.app";
 ```
 
@@ -86,7 +86,7 @@ The `IngotExclude` attribute is used on content declaration properties to skip s
 
 ```csharp
 // minified version of example project's LasagnaItem for demonstration
-// (add: using ingot.Core.Common.SharedConstructs;)
+// (add: using ingot.Core.Common;)
 public class LasagnaItem : Item, IFood
 {
     public override Version FormatVersion => new(1, 26, 0);
@@ -101,7 +101,7 @@ public class LasagnaItem : Item, IFood
 
     // NOT serialised
     [IngotExclude]
-    dynamic IFood.UsingConvertsTo => "minecraft:bowl";
+    Either<string, Dictionary<string, string>> IFood.UsingConvertsTo => "minecraft:bowl";
 }
 ```
 
@@ -114,14 +114,15 @@ The `IngotOverride` attribute is used on content declaration properties to overr
 **Format:** `[IngotOverride(value)]`
 
 ```csharp
+// add: using ingot.Core.Common; for Either
 [Trait("minecraft:geometry", TraitSystem.TraitType.Block)]
 public interface IGeometry : IBlockTrait
 {
     // ...
 
-    // can be a string, string array, or bool
+    // can be a bool or a string array
     [TraitProperty]
-    public virtual dynamic UvLock => null;
+    public virtual Either<bool, string[]>? UvLock => null;
 }
 
 public class DenseLasagnaBlock : Block, IDestructibleByMining, IGeometry
@@ -135,7 +136,7 @@ public class DenseLasagnaBlock : Block, IDestructibleByMining, IGeometry
 
     // overrides this to true
     [IngotOverride(true)]
-    dynamic IGeometry.UvLock => null; // this value will be ignored, so it doesnt matter what you set it as - usually null
+    Either<bool, string[]>? IGeometry.UvLock => null; // value ignored; usually null
 }
 ```
 
@@ -177,6 +178,7 @@ There are multiple different operators that can be used to define constraints:
 - `LessThanEq` - Numeric value must be strictly less or equal to the first entry in the `values` array.
 - `OneOf` - Value must be one of the values in the `values` array.
 - `Range` - Value must be between the first and second item in the `values` array.
+- `Type` - Runtime type of the value must match one of the type names in `values` (JSON schema names such as `boolean` / `string` / `array` or C# aliases such as `bool` / `int` / `float`). Used for multi-primitive properties typed as `object?`.
 
 The same operators apply to the `TraitPropertyWarning` attribute.
 

@@ -12,7 +12,7 @@ using Newtonsoft.Json;
 /// Determines whether the item is immune to burning when dropped in fire or lava.
 /// </summary>
 [Trait("minecraft:fire_resistant", TraitSystem.TraitType.Item)]
-[TraitFormatVersion("1.21.90")]
+[TraitFormatVersion("1.26.30")]
 public interface IFireResistant : IItemTrait
 {
     /// <summary>

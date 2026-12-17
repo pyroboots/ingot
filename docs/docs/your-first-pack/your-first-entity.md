@@ -32,9 +32,9 @@ public class DirtlingEntity : Entity, IEntityPresetPassive
     public override Type? ClientEntityType => typeof(Client);
 
     // abstract members from the passive preset
-    dynamic ITypeFamily.Family => new[] { "dirtling", "mob" };
+    Either<string, string[]> ITypeFamily.Family => new[] { "dirtling", "mob" };
     int IHealth.Max => 8;
-    float IMovement.Value => 0.2f;
+    Either<float, FloatRange> IMovement.Value => 0.2f;
 
     float ICollisionBox.Width => 0.6f;
     float ICollisionBox.Height => 0.6f;
@@ -111,9 +111,9 @@ public class DirtlingEntity : Entity, IEntityPresetPassive
     public override bool IsSummonable => true;
     public override Type? ClientEntityType => typeof(Client);
 
-    dynamic ITypeFamily.Family => new[] { "dirtling", "mob" };
+    Either<string, string[]> ITypeFamily.Family => new[] { "dirtling", "mob" };
     int IHealth.Max => 8;
-    float IMovement.Value => 0.2f;
+    Either<float, FloatRange> IMovement.Value => 0.2f;
 
     float ICollisionBox.Width => 0.6f;
     float ICollisionBox.Height => 0.6f;

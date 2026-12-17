@@ -44,6 +44,7 @@ See [Making an Entity](entity.md) for the full entity property reference.
 Any [entity trait](../advanced/trait-system.md) implemented on the group class is compiled into that group's `components` object - not the entity's root `components` object:
 
 ```csharp
+using ingot.Core.Behaviour.Entity;
 using ingot.Core.Common;
 using ingot.Core.TraitSystem.Traits.Entity;
 

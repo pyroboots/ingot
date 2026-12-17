@@ -12,7 +12,7 @@ using Newtonsoft.Json;
 /// The damage component determines how much extra damage the item does on attack.
 /// </summary>
 [Trait("minecraft:damage", TraitSystem.TraitType.Item)]
-[TraitFormatVersion("1.26.0")]
+[TraitFormatVersion("1.26.30")]
 public interface IDamage : IItemTrait
 {
     /// <summary>

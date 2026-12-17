@@ -13,11 +13,11 @@ using Newtonsoft.Json;
 /// Icon item component determines which icon graphic will be used to represent the item in the UI and elsewhere.
 /// </summary>
 [Trait("minecraft:icon", TraitSystem.TraitType.Item)]
-[TraitFormatVersion("1.20.60")]
+[TraitFormatVersion("1.26.30")]
 public interface IIcon : IItemTrait
 {
     /// <summary>
-    /// This map contains the different textures that can be used for the item's icon. Default will contain the actual icon texture. Armor trim textures and palettes can be specified here too. The icon textures are the keys from the resource_pack/textures/item_texture.json 'texture_data' object associated with the texture file.
+    /// This map contains the different textures that can be used for the item's icon. Default will contain the actual icon texture. Armor trim textures and palettes and bundle open textures can be specified here too. The icon textures are the keys from the resource_pack/textures/item_texture.json 'texture_data' object associated with the texture file.
     /// </summary>
     [TraitProperty]
     public virtual dynamic Textures => null;

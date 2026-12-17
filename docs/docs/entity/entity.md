@@ -30,7 +30,7 @@ Every entity **must** implement:
 | `Properties`       | `Dictionary<Identifier, IEntityProperty>` | `{}`        | Typed entity properties (server-side state, optional client sync). See [Entity Properties](#entity-properties). |
 | `ComponentGroups`  | `EntityComponentGroup[]`                  | `[]`        | Named component sets toggled by events. See [Entity Component Groups](entity-component-groups.md). |
 | `Events`           | `Dictionary<Identifier, IEntityEventAction[]>` | `{}`     | Event definitions and their actions. See [Entity Events](entity-events.md). |
-| `ClientEntityType` | `Type?`                                   | `null`      | Optional explicit client-entity type for resource-pack visuals. When null, `Pack.AddEntity` may discover a nested `Client` type or matching `ClientEntity<T>` in the same assembly. See [Client Entities](client-entity.md). |
+| `ClientEntityType` | `Type?`                                   | `null`      | Optional explicit client-entity type for resource-pack visuals. When null, `Pack.AddEntity` may discover a nested `Client` type on the behaviour entity. See [Client Entities](client-entity.md). |
 | `DynamicTraits`    | `Trait[]`                                 | `[]`        | Hand-built `Trait` components for identifiers without a generated trait interface. See [Dynamic Traits](../advanced/trait-system.md#dynamic-traits). |
 | `Singles`          | `Dictionary<Identifier, object>`          | `{}`        | Components written as a single scalar value instead of an object body (`"namespace:comp": value`). See [Singles](../advanced/trait-system.md#singles). |
 
@@ -169,7 +169,7 @@ public class MyEntity : Entity, IHealth, ITypeFamily
     public override Identifier Identifier => new("mynamespace:my_entity");
 
     int IHealth.Max => 20;
-    dynamic ITypeFamily.Family => "mob";
+    Either<string, string[]> ITypeFamily.Family => "mob";
 }
 ```
 
@@ -178,17 +178,21 @@ public class MyEntity : Entity, IHealth, ITypeFamily
 For common mob archetypes, ingot provides preset interfaces that bundle the typical components for a mob type. See the [Trait System - Entity Traits and Behaviour Presets](../advanced/trait-system.md#entity-traits-and-behaviour-presets) section for the full list.
 
 ```csharp
+using ingot.Core.Behaviour.Entity;
+using ingot.Core.Common;
+using ingot.Core.TraitSystem.Traits.Entity;
+
 public class LasagnaSpiritEntity : Entity, IEntityPresetFlying
 {
     public override Identifier Identifier => new("test:lasagna_spirit");
 
-    dynamic ITypeFamily.Family => "lasagna";
+    Either<string, string[]> ITypeFamily.Family => "lasagna";
     int IHealth.Max => 20;
     dynamic IDespawn.DespawnFromDistance => null;
-    EntityFilter IDespawn.Filters => null;
+    EntityFilter? IDespawn.Filters => null;
 
     float IMovement.Max => 6;
-    float IMovement.Value => 3;
+    Either<float, FloatRange> IMovement.Value => 3f;
     string[] INavigationFly.BlocksToAvoid => [];
     float IBehaviorFloatWander.FloatDuration => 6f;
 }
@@ -225,16 +229,16 @@ using ingot.Core;
 const string packUuid = "77f1fef2-bb39-411a-b25c-ae475c21169f";
 
 Pack pack = Pack.Create(packUuid, "My Addon", "Entities made with ingot")
-    .AddEntity<MyEntity>(); // discovers ClientEntityType / nested Client / matching ClientEntity
+    .AddEntity<MyEntity>(); // discovers ClientEntityType / nested Client / nested render controllers
 
 pack.Compile("./output");
 ```
 
-To register a pre-configured instance (including `JsonEntity`), use `pack.BehaviourPack.AddEntityFromInstance(inst)`. Direct compile helpers are `Entity.Compile(Type)`, `Entity.Compile<T>()`, and `Entity.CompileFromInstance(inst)` (JsonEntity instances are written as raw JSON).
+To register a pre-configured instance (including `JsonEntity`), use `pack.AddEntity(inst)`. Direct compile helpers are `Entity.Compile(Type)`, `Entity.Compile<T>()`, and `Entity.CompileFromInstance(inst)` (JsonEntity instances are written as raw JSON).
 
 This writes `bp/entities/my_entity.json` (filename is the part after the `:` in the identifier).
 
-By default `AddEntity<T>()` also discovers a matching [client entity](client-entity.md) and nested render controllers. Pass `discoverClient: false` to register behaviour only. Details: [Client Entities - Auto-discovery](client-entity.md#auto-discovery-from-the-behaviour-entity).
+By default `AddEntity<T>()` also discovers a nested [client entity](client-entity.md) named `Client` and nested render controllers. Pass `discoverClient: false` to register behaviour only. Details: [Client Entities - Auto-discovery](client-entity.md#auto-discovery-from-the-behaviour-entity).
 
 ## Write less: presets, events, groups
 
@@ -243,13 +247,17 @@ By default `AddEntity<T>()` also discovers a matching [client entity](client-ent
 Prefer presets over listing dozens of traits. `IEntityPresetPassiveLand` bundles walk navigation, panic/tempt/breed goals, leash/balloon/nameable, lava hurt, and sensible AI priorities. Override only what differs:
 
 ```csharp
+using ingot.Core.Behaviour.Entity;
+using ingot.Core.Common;
+using ingot.Core.TraitSystem.Traits.Entity;
+
 public class CowEntity : Entity, IEntityPresetPassiveLand, IEntityPresetSameSpeciesOffspring
 {
     public override Identifier Identifier => new("test", "custom_cow");
     string IEntityPresetSameSpeciesOffspring.SpeciesId => Identifier.ToString();
-    dynamic ITypeFamily.Family => new[] { "cow", "mob" };
+    Either<string, string[]> ITypeFamily.Family => ["cow", "mob"];
     int IHealth.Max => 10;
-    float IMovement.Value => 0.25f;
+    Either<float, FloatRange> IMovement.Value => 0.25f;
     string[] IBehaviorTempt.Items => ["wheat"];
 }
 ```

@@ -11,23 +11,24 @@ public class MolangBuilderGenerator
     private struct MolangSchema
     {
         public record MolangMathFunction(
-            string description,
-            string name,
-            int? min_args = null,
-            int? max_args = null);
+            [JsonProperty("description")] string Description,
+            [JsonProperty("name")] string Name,
+            [JsonProperty("min_args")] int? MinArgs = null,
+            [JsonProperty("max_args")] int? MaxArgs = null
+        );
         
         public record MolangQuery(
-            string description,
-            string name,
-            string return_type,
-            int? min_args = null,
-            int? max_args = null);
+            [JsonProperty("description")] string Description,
+            [JsonProperty("name")] string Name,
+            [JsonProperty("return_type")] string ReturnType,
+            [JsonProperty("min_args")] int? MinArgs = null,
+            [JsonProperty("max_args")] int? MaxArgs = null
+        );
 
-        
-        public MolangMathFunction[] math_functions;
-        public string module_type;
-        public string name;
-        public MolangQuery[] queries;
+        [JsonProperty("math_functions")] public MolangMathFunction[] MathFunctions;
+        [JsonProperty("module_type")] public string ModuleType;
+        [JsonProperty("name")] public string Name;
+        [JsonProperty("queries")] public MolangQuery[] Queries;
     }
 
     private static void Function(ref StringBuilder builder, string returnType, string funcName, string[] args, int? minArgs, int? maxArgs, string funcId)
@@ -54,29 +55,29 @@ public class MolangBuilderGenerator
         StringBuilder builder = new();
         MolangSchema molang = JsonConvert.DeserializeObject<MolangSchema>(json);
 
-        builder.AppendLine($"// queries: {molang.queries.Length}");
-        builder.AppendLine($"// math funcs: {molang.math_functions.Length}");
+        builder.AppendLine($"// queries: {molang.Queries.Length}");
+        builder.AppendLine($"// math funcs: {molang.MathFunctions.Length}");
         builder.AppendLine($"public partial class {className}");
         builder.AppendLine("{");
         
         builder.AppendLine($"{tab}#region queries");
-        foreach (MolangSchema.MolangQuery query in molang.queries)
+        foreach (MolangSchema.MolangQuery query in molang.Queries)
         {
-            builder.AppendLine($"{tab}/// <summary>{query.description}</summary>");
-            builder.AppendLine($"{tab}/// <returns><c>{query.return_type}</c></returns>");
+            builder.AppendLine($"{tab}/// <summary>{query.Description}</summary>");
+            builder.AppendLine($"{tab}/// <returns><c>{query.ReturnType}</c></returns>");
             
-            string funcName = Formatting.SnakeToPascalCase(query.name.Split('.')[1]);
-            Function(ref builder, className, funcName, ["params object[] args"], query.min_args, query.max_args, query.name);
+            string funcName = Formatting.SnakeToPascalCase(query.Name.Split('.')[1]);
+            Function(ref builder, className, funcName, ["params object[] args"], query.MinArgs, query.MaxArgs, query.Name);
         }
         builder.AppendLine($"{tab}#endregion");
         
         builder.AppendLine($"{tab}#region math");
-        foreach (MolangSchema.MolangMathFunction math in molang.math_functions)
+        foreach (MolangSchema.MolangMathFunction math in molang.MathFunctions)
         {
-            builder.AppendLine($"{tab}/// <summary>{math.description}</summary>");
+            builder.AppendLine($"{tab}/// <summary>{math.Description}</summary>");
             
-            string funcName = Formatting.SnakeToPascalCase(math.name.Split('.')[1]);
-            Function(ref builder, className, funcName, ["params object[] args"], math.min_args, math.max_args, math.name);
+            string funcName = Formatting.SnakeToPascalCase(math.Name.Split('.')[1]);
+            Function(ref builder, className, funcName, ["params object[] args"], math.MinArgs, math.MaxArgs, math.Name);
         }
         builder.AppendLine($"{tab}#endregion");
         

@@ -22,7 +22,7 @@ public class RepoTreeCrawler
         string[] segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
 
         string treeUrl = $"https://api.github.com/repos/{repoOwner}/{repoName}/git/trees/{baseSha}";
-        Tree tree = JsonConvert.DeserializeObject<Tree>(await http.GetStringAsync(treeUrl))!;
+        Tree tree = JsonConvert.DeserializeObject<Tree>(await GetStringWithRetry(http, treeUrl, CancellationToken.None))!;
 
         foreach (string dir in segments)
         {
@@ -33,10 +33,10 @@ public class RepoTreeCrawler
                 throw new InvalidOperationException($"directory '{dir}' not found in path '{path}'");
 
             treeUrl = target.url;
-            tree = JsonConvert.DeserializeObject<Tree>(await http.GetStringAsync(treeUrl))!;
+            tree = JsonConvert.DeserializeObject<Tree>(await GetStringWithRetry(http, treeUrl, CancellationToken.None))!;
         }
 
-        return await http.GetStringAsync($"{treeUrl}?recursive=1");
+        return await GetStringWithRetry(http, $"{treeUrl}?recursive=1", CancellationToken.None);
     }
 
     public static async Task<string[]> GetFileContents(string treeJson, string? token = null)
@@ -70,7 +70,7 @@ public class RepoTreeCrawler
             {
                 (TreeLeaf leaf, int index) = item;
 
-                string blobJson = await http.GetStringAsync(leaf.url, ct);
+                string blobJson = await GetStringWithRetry(http, leaf.url, ct);
                 Blob blob = JsonConvert.DeserializeObject<Blob>(blobJson)!;
 
                 if (blob.encoding != "base64")
@@ -87,6 +87,25 @@ public class RepoTreeCrawler
             });
 
         return results;
+    }
+
+    private static async Task<string> GetStringWithRetry(HttpClient http, string url, CancellationToken ct)
+    {
+        for (int attempt = 0; ; attempt++)
+        {
+            using HttpResponseMessage response = await http.GetAsync(url, ct);
+            if ((int)response.StatusCode is 403 or 429 && attempt < 6)
+            {
+                int delay = response.Headers.RetryAfter?.Delta is { } delta
+                    ? (int)Math.Clamp(delta.TotalMilliseconds, 1000, 60000)
+                    : 15000 * (attempt + 1);
+                await Task.Delay(delay, ct);
+                continue;
+            }
+
+            response.EnsureSuccessStatusCode();
+            return await response.Content.ReadAsStringAsync(ct);
+        }
     }
 
     private static HttpClient CreateClient(string? token)

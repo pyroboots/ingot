@@ -121,30 +121,40 @@ Compiles to `minecraft:recipe_brewing_mix`. **ingot** warns if potion inputs/out
 
 ## Custom Recipe Types
 
-All built-in recipe bases implement `IRecipe` and can be registered with `AddRecipe<T>()` without any special handling in `BehaviourPack`. To add your own recipe category, create an abstract base that implements `IRecipe` and a `JsonConverter` for that type:
+All built-in recipe bases implement `IRecipe` and can be registered with `AddRecipe<T>()` with no special handling in `Pack`. To add your own recipe category, implement `IRecipe` (`Identifier` plus a `Compile()` method that returns the recipe JSON) and attach a Newtonsoft `JsonConverter<T>` that emits your JSON shape:
 
 ```csharp
-public abstract class SmithingRecipe : IRecipe
+using ingot.Core.Behaviour.Recipe;
+using ingot.Core.Common;
+using Newtonsoft.Json;
+
+[JsonConverter(typeof(SmithingRecipeConverter))]
+public class SmithingRecipe : IRecipe
 {
-    public abstract Identifier Identifier { get; }
+    public Identifier Identifier => new("mynamespace:smithing_recipe");
 
-    // Instance compile used by pack registration
-    public string Compile() => CompileFromInstance(this);
+    // called by Pack.Compile when writing bp/recipes/smithing_recipe.json
+    public string Compile() => JsonConvert.SerializeObject(this, Newtonsoft.Json.Formatting.Indented);
+}
 
-    public static string Compile(Type tType)
+internal class SmithingRecipeConverter : JsonConverter<SmithingRecipe>
+{
+    public override void WriteJson(JsonWriter writer, SmithingRecipe? value, JsonSerializer serializer)
     {
-        SmithingRecipe inst = /* construct from tType */;
-        return CompileFromInstance(inst);
+        ArgumentNullException.ThrowIfNull(value);
+        writer.WriteStartObject();
+        writer.WritePropertyName("format_version");
+        writer.WriteValue("1.21.0");
+        writer.WritePropertyName("minecraft:recipe_smithing");
+        writer.WriteStartObject();
+        // write description, tags, input, and result for your recipe type
+        writer.WriteEndObject();
+        writer.WriteEndObject();
     }
 
-    public static string Compile<TConcreteType>() where TConcreteType : SmithingRecipe, new() =>
-        Compile(typeof(TConcreteType));
-
-    public static string CompileFromInstance(SmithingRecipe inst)
-    {
-        // emit JSON for your recipe type from inst
+    public override SmithingRecipe? ReadJson(JsonReader reader, Type objectType,
+        SmithingRecipe? existingValue, bool hasExistingValue, JsonSerializer serializer) =>
         throw new NotImplementedException();
-    }
 }
 ```
 
@@ -164,7 +174,7 @@ pack.Compile("./output");
 
 `AddRecipe<T>()` returns the `Pack` for fluent chaining, the same as `AddItem<T>()`, `AddBlock<T>()`, and `AddLootTable<T>()`. Capture identifiers from your recipe class when you need a single source of truth for cross-references.
 
-For a pre-configured recipe instance, use `pack.BehaviourPack.AddRecipeFromInstance(inst)`.
+For a pre-configured recipe instance, use `pack.AddRecipe(inst)`.
 
 This writes `bp/recipes/lasagna.json` (filename is the part after the `:` in the identifier). Shaped recipes use `format_version` `"1.12"` and compile to `minecraft:recipe_shaped`; shapeless recipes compile to `minecraft:recipe_shapeless`.
 
@@ -211,4 +221,4 @@ See `LasagnaRecipe.cs` in the [`ingot.Example`](https://github.com/pyroboots/ing
 > [!TIP]
 > `null` entries in a shaped `Pattern` row become spaces in the compiled pattern string.
 
-- Built-in recipe types: `ShapedRecipe`, `ShapelessRecipe`, `FurnaceRecipe`, and `BrewingMixRecipe`. Extend one of these, or implement `IRecipe` with `Compile`, `Compile<TConcrete>()`, and `CompileFromInstance` backed by a `JsonConverter<T>`.
+- Built-in recipe types: `ShapedRecipe`, `ShapelessRecipe`, `FurnaceRecipe`, and `BrewingMixRecipe`. Extend one of these, or implement `IRecipe` (`Identifier` and `Compile()`) with a `JsonConverter<T>` for your JSON shape.

@@ -4,7 +4,7 @@ In this step, you'll create **Compact Dirt** - a solid custom block with a textu
 
 ## Class Setup
 
-In `Content/Blocks/`, create `CompactDirtBlock.cs` and inherit from `Block` in `ingot.Core.Behaviour.Block`.
+In `Content/Blocks/`, create `CompactDirtBlock.cs` and inherit from `Block` in `ingot.Core.Block`.
 
 Every block **must** provide:
 
@@ -12,6 +12,7 @@ Every block **must** provide:
 - `MaterialInstances` - which textures/render methods apply to each face
 
 ```cs
+using ingot.Core.Block;
 using ingot.Core.Behaviour.Block;
 using ingot.Core.Common;
 
@@ -140,6 +141,7 @@ public override LootTable? Loot => new CompactDirtLoot();
 ## Full Block File
 
 ```cs
+using ingot.Core.Block;
 using ingot.Core.Behaviour.Block;
 using ingot.Core.Behaviour.Loot;
 using ingot.Core.Common;
@@ -183,8 +185,8 @@ public class CompactDirtBlock : Block, IDestructibleByMining
 If you want Dirt Soup to place Compact Dirt when used on a block face, add `IBlockPlacer` to the item. Dirt Soup already uses `FormatVersion` `1.26.30` for `IUseModifiers`, which also covers `IBlockPlacer` (`1.26.0`):
 
 ```cs
-// on DirtSoupItem, also implement IBlockPlacer:
-string IBlockPlacer.Block => "myaddon:compact_dirt";
+// on DirtSoupItem (using ingot.Core.Common), also implement IBlockPlacer:
+Identifier IBlockPlacer.Block => "myaddon:compact_dirt";
 bool IBlockPlacer.ReplaceBlockItem => false;
 ```
 

@@ -43,6 +43,7 @@ In addition, any [block trait](../advanced/trait-system.md) can be implemented d
 ```csharp
 using ingot.Core;
 using ingot.Core.Behaviour.Block;
+using ingot.Core.Block;
 using ingot.Core.Common;
 using ingot.Core.TraitSystem;
 using ingot.Core.TraitSystem.Traits.Block;
@@ -89,6 +90,8 @@ Tags on a permutation compile the same way as on a base block - each entry becom
 Return them from the `Permutations` property on your block:
 
 ```csharp
+using ingot.Core.Behaviour.Block;
+using ingot.Core.Block;
 using ingot.Core.Common;
 
 public class MyBlock : Block

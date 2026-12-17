@@ -26,6 +26,25 @@ A second docs commit is another heading under `1.2.1`. The next library change b
 
 ## Versions
 
+### `2.0.0-alpha.2` - `the grand rewrite`
+
+**Classification:** `major`
+
+**Name:** `WaxedCherryLeaves`
+
+**Changes:**
+
+* updated documentation to match surface api
+* regenerated components against `1.26.30`
+* changed `Ingot.IngotVersion` to `const` instead of `static readonly` (honestly dont know why it wasnt)
+* updated JsonResolver.cs to be more resilient against `$ref`s
+* `MolangBuilderGenerator.MolangSchema.MolangMathFunction` & `MolangQuery` record properties now follow naming convention, instead using `JsonProperty` attrib
+* removed legacy `Range` (int) in favor of `Range<INumber>`
+* added `GetStringWithRetry` to `RepoTreeCrawler.cs` to retry generation requests in event of fail
+* updated `TraitGeneratorV2.cs` to use `nameof()` in the `TypeMap` to retain the names if they are ever renamed - also changed `IntRange` -> `Range` -> `Range<int>` and same for float version too
+* `TraitInterfaceBuilder.cs` now supports default `Range` objects
+* fixed `TextureManager.cs` throwing `System.InvalidOperationException` in `ingot.Example.BricksGalore`
+
 ### `2.0.0-alpha.1` - `the grand rewrite`
 
 **Classification:** `major`
@@ -43,7 +62,7 @@ A second docs commit is another heading under `1.2.1`. The next library change b
 
 **Notes:**
 
-* docs pending complete rewrite to match new API surface
+* docs updated to match the new 2.0 API surface (content types, referencers, and resource managers)
 * `ingot.Example.BricksGalore` throws `System.InvalidOperationException` @ line 282 of `TextureManager.cs`: need to look into it, appears to be due to new parallelization
 
 > [!NOTE]

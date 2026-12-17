@@ -6,40 +6,6 @@ using Newtonsoft.Json;
 
 namespace ingot.Core.Common.SharedConstructs;
 
-internal sealed class LegacyRangeJsonConverter : JsonConverter<Range>
-{
-    public override void WriteJson(JsonWriter writer, Range? value, JsonSerializer serializer)
-    {
-        ArgumentNullException.ThrowIfNull(value);
-        writer.WriteStartObject();
-        writer.WritePropertyName("min");
-        writer.WriteValue(value.Min);
-        writer.WritePropertyName("max");
-        writer.WriteValue(value.Max);
-        writer.WriteEndObject();
-    }
-
-    // deserialization is intentionally left to a later pass
-    public override Range? ReadJson(JsonReader reader, Type objectType, Range? existingValue, bool hasExistingValue,
-        JsonSerializer serializer) => throw new InvalidOperationException();
-}
-
-/// <summary>
-/// Float min/max spread used by legacy item traits
-/// </summary>
-[JsonConverter(typeof(LegacyRangeJsonConverter))]
-public class Range
-{
-    /// <summary>
-    /// Lower bound
-    /// </summary>
-    public required float Min;
-    /// <summary>
-    /// Upper bound
-    /// </summary>
-    public required float Max;
-}
-
 internal class RangeJsonConverter : JsonConverter<Range<float>>
 {
     public override void WriteJson(JsonWriter writer, Range<float>? value, JsonSerializer serializer)

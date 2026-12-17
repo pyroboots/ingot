@@ -12,7 +12,7 @@ using Newtonsoft.Json;
 /// Enables an item to emit effects when it receives damage. Because of this, the item also needs a `minecraft:durability` component.
 /// </summary>
 [Trait("minecraft:durability_sensor", TraitSystem.TraitType.Item)]
-[TraitFormatVersion("1.21.10")]
+[TraitFormatVersion("1.26.50")]
 public interface IDurabilitySensor : IItemTrait
 {
     /// <summary>
@@ -31,7 +31,7 @@ public interface IDurabilitySensor : IItemTrait
         [JsonProperty("particle_type")]
         public string ParticleType;
         /// <summary>
-        /// Sound effect to emit when the threshold is met.
+        /// Sound effect to emit when the threshold is met. Accepts the name of any sound event defined in `sound_definitions.json`, including the built-in vanilla sound events.
         /// </summary>
         [JsonProperty("sound_event")]
         public string SoundEvent;

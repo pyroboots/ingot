@@ -26,7 +26,7 @@ MCPelauncher on Linux Flatpak often uses:
 ```
 
 > [!WARNING]
-> All three methods **delete prior pack output** for that target before writing (existing `bp`/`rp`, development pack folders with the same name, or an existing `.mcaddon`). Cache files (`.ingot`) and `ingot.log` are preserved in the output/cache directory.
+> All three methods **delete prior pack output** for that target before writing (existing `bp`/`rp`, development pack folders with the same name, or an existing `.mcaddon`). Do not keep hand-edited files inside those folders.
 
 ### Verbose logging
 
@@ -48,13 +48,13 @@ pack.LinkPacks = false; // manage BP/RP activation separately
 > [!NOTE]
 > `CompileMcaddon` does not require `LinkPacks` to be true - the zip still contains both packs.
 
-## UUIDs and the `.ingot` Cache
+## UUIDs
 
 | Concern | Practice |
 |---------|----------|
 | Behaviour pack UUID | Pass a fixed string to `Pack.Create` |
-| Resource pack UUID | Optional 4th argument; otherwise generated and then cached |
-| Rebuild stability | Leave caching on when compiling to the same directory |
+| Resource pack UUID | Optional 4th argument; otherwise generated (pass one explicitly for stable rebuilds) |
+| Rebuild stability | Pass the same fixed UUIDs on every build (there is no UUID cache file) |
 
 ```cs
 Pack pack = Pack.Create(
@@ -64,13 +64,8 @@ Pack pack = Pack.Create(
     resourceUuid: "88a2fef2-bb39-411a-b25c-ae475c21169f");
 ```
 
-```cs
-// Opt out of UUID cache when you intentionally change IDs
-pack.Compile("./output", cache: false);
-```
-
-> [!CAUTION]
-> If you use static UUIDs, consider `cache: false` (or deleting `.ingot`) when you intentionally change a pack UUID. A stale cache can keep old IDs in place.
+> [!IMPORTANT]
+> ingot does not cache UUIDs. Keep these strings fixed in source control; changing a UUID makes Minecraft treat the output as a different pack.
 
 ## Pack Icon and Metadata
 
@@ -78,7 +73,6 @@ pack.Compile("./output", cache: false);
 pack.PackIcon = Path.Combine(dataDir, "pack_icon.png");
 pack.Authors = ["you"];
 pack.PackVersion = new ingot.Core.Common.Version(1, 0, 1);
-pack.OmitMetadata = false; // default
 ```
 
 ## Declarative Packs (`IPack`)
@@ -87,6 +81,7 @@ pack.OmitMetadata = false; // default
 
 ```cs
 using ingot.Core;
+using ingot.Core.Block;
 using MyAddon.Content.Blocks;
 using MyAddon.Content.Entities;
 using MyAddon.Content.Items;
@@ -94,33 +89,33 @@ using MyAddon.Content.Recipes;
 
 public class MyAddonPack : IPack
 {
-    public string BehaviourUuid => "77f1fef2-bb39-411a-b25c-ae475c21169f";
+    public string Uuid => "77f1fef2-bb39-411a-b25c-ae475c21169f";
     public string ResourceUuid => "88a2fef2-bb39-411a-b25c-ae475c21169f";
     public string Name => "My Addon";
     public string Description => "Dirt soup pack";
 
-    public Type[] Items => [typeof(DirtSoupItem)];
-    public Type[] Blocks => [typeof(CompactDirtBlock)];
-    public Type[] Entities => [typeof(DirtlingEntity)];
-    public Type[] Recipes => [typeof(DirtSoupRecipe)];
+    public Item[] Items => [new DirtSoupItem()];
+    public Block[] Blocks => [new CompactDirtBlock()];
+    public Entity[] Entities => [new DirtlingEntity()];
+    public IRecipe[] Recipes => [new DirtSoupRecipe()];
 }
 
 Pack pack = IPack.GetPack<MyAddonPack>();
 pack.Compile("./output");
 ```
 
-`GetPack` copies authors, icon, versions, scripts, sound definitions, functions, services, and script events from the interface defaults. It does **not** copy `ScriptApiModules`, `ScriptEntryBody`, `OmitMetadata`, textures, geometry, particles, or render controllers - configure those on the returned `Pack` if you need them.
+`IPack` also declares default members for `LinkPacks`, `Authors`, `PackIcon`, `PackVersion`, `MinEngineVersion`, `LootTables`, `ClientBiomeDefinitions`, `ClientBlockDefinitions`, and `SplashTexts`. `GetPack` copies those along with the content above. It does **not** configure scripts, script modules/entry bodies, services, script events, sound definitions, functions, textures, geometry, particles, or render controllers - configure those on the returned `Pack` if you need them.
 
 See `ExamplePack` in `ingot.Example` for a working `IPack`.
 
 ## Instance Registration
 
-Generic `AddBlock<T>()` / `AddItem<T>()` construct types with a parameterless constructor. When you build **configured instances** at runtime (generators, variants), register through the behaviour pack:
+Generic `AddBlock<T>()` / `AddItem<T>()` construct types with a parameterless constructor. When you build **configured instances** at runtime (generators, variants), pass them to the matching instance overloads directly on `Pack`:
 
 ```cs
-var block = new CompactDirtBlock(/* if you add constructors later */);
-pack.BehaviourPack.AddBlockFromInstance(block);
-// Same idea: AddItemFromInstance, AddEntityFromInstance, AddRecipeFromInstance, ...
+Block block = new CompactDirtBlock(/* if you add constructors later */);
+pack.AddBlock(block);
+// Same idea: AddItem, AddEntity, AddRecipe, AddLootTable, ...
 ```
 
 See [Compiling Instances](../advanced/trait-system.md#compiling-instances) and the Bricks Galore example for bulk generation.

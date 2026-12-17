@@ -151,6 +151,7 @@ Set the `Loot` shortcut on your block to a `LootTable` instance:
 ```csharp
 using ingot.Core.Behaviour.Block;
 using ingot.Core.Behaviour.Loot;
+using ingot.Core.Block;
 using ingot.Core.Common;
 
 public class DenseLasagnaBlock : Block
@@ -192,7 +193,7 @@ Or register a loot table explicitly (deduplicated by type):
 pack.AddLootTable<DenseLasagnaLoot>();
 ```
 
-For a pre-configured instance, use `pack.BehaviourPack.AddLootTableFromInstance(inst)`. Direct compile helpers are `LootTable.Compile(Type)`, `LootTable.Compile<T>()`, and `LootTable.CompileFromInstance(inst)`.
+For a pre-configured instance, use `pack.AddLootTable(inst)`. Direct compile helpers are `LootTable.Compile(Type)`, `LootTable.Compile<T>()`, and `LootTable.CompileFromInstance(inst)`.
 
 This writes `bp/loot_tables/blocks/block_of_dense_lasagna.json`. The block's `minecraft:loot` component points at that same relative path.
 

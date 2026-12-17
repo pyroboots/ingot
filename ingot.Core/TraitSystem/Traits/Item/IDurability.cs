@@ -19,7 +19,7 @@ public interface IDurability : IItemTrait
     /// Specifies the percentage chance of this item losing durability. Default is set to 100. Defined as an int range with min and max value.
     /// </summary>
     [TraitProperty]
-    public virtual Range DamageChance => null;
+    public virtual Range<int> DamageChance => new() { Min = 100, Max = 100 };
     /// <summary>
     /// Max durability is the amount of damage that this item can take before breaking. This is a required parameter and has a minimum of 0.
     /// </summary>

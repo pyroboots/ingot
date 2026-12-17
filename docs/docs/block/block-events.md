@@ -36,6 +36,7 @@ Override `BlockEvents` on your block class. Each property is a `ScriptHandler` c
 
 ```csharp
 using ingot.Core.Behaviour.Block;
+using ingot.Core.Block;
 using ingot.Core.Common;
 
 public class PressurePlateBlock : Block
@@ -208,6 +209,8 @@ Handler bodies are inserted verbatim into the generated JavaScript. Use valid Sc
 Some Script API events only fire when the block also has the matching vanilla component. Add the appropriate [trait](../advanced/trait-system.md) on your block class:
 
 ```csharp
+using ingot.Core.Behaviour.Block;
+using ingot.Core.Block;
 using ingot.Core.TraitSystem.Traits.Block;
 
 using Version = ingot.Core.Common.Version;
@@ -246,7 +249,7 @@ Common pairings:
 Script generation is a dedicated pass that runs after behaviour-pack JSON is written:
 
 1. During `Block.Compile`, if `BlockEvents.HasEvents` is `true`, the custom component name is written into the block's `components` object.
-2. After `BehaviourPack.Compile` finishes, **ingot** scans all registered blocks and items, validates trait pairings, generates per-content scripts, wraps [services](../script-services.md) to run every tick, and writes `scripts/main.js`.
+2. After `Pack.Compile` finishes, **ingot** scans all registered blocks and items, validates trait pairings, generates per-content scripts, wraps [services](../script-services.md) to run every tick, and writes `scripts/main.js`.
 3. The behaviour pack manifest includes a script module only when at least one script file was produced.
 
 > [!NOTE]

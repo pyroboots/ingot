@@ -12,7 +12,7 @@ using Newtonsoft.Json;
 /// Duration, in seconds, of the item's swing animation played when mining or attacking. Affects visuals only and does not impact attack frequency or other gameplay mechanics.
 /// </summary>
 [Trait("minecraft:swing_duration", TraitSystem.TraitType.Item)]
-[TraitFormatVersion("1.21.90")]
+[TraitFormatVersion("1.26.30")]
 public interface ISwingDuration : IItemTrait
 {
     /// <summary>

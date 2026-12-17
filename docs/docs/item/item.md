@@ -20,7 +20,7 @@ Every item **must** implement:
 - `Identifier` - full `namespace:name`.
 - `Texture` - the icon texture reference (used inside `minecraft:icon`).
 
-Optionally override `TexturePath` to provide the source PNG. When set, ingot auto-registers the icon during compile unless already added manually.
+Supply the source PNG with `pack.AddItemTexture(key, path)` or by assigning a `TextureReference<TItem>` to `Texture`; both register the icon during compile. There is no `TexturePath` member on `Item`.
 
 ## Key Properties
 
@@ -33,7 +33,7 @@ Optionally override `TexturePath` to provide the source PNG. When set, ingot aut
 | `MaxStackSize`      | `int`              | `64`             | Shortcut for `minecraft:max_stack_size`. |
 | `DisplayName`       | `string`           | `Identifier`     | Shortcut for `minecraft:display_name`. |
 | `AllowOffhand`      | `bool`             | `false`          | Shortcut for `minecraft:allow_off_hand`. |
-| `TexturePath`       | `string?`          | `null`           | Optional source PNG for `Texture`. Auto-registered during compile. |
+| `Texture`           | `string`           | (required)       | Icon texture key used inside `minecraft:icon`; assign a `TextureReference<TItem>` to auto-register its source PNG. |
 | `ItemEvents`        | `ItemEvents?`      | `null`           | Script API event handlers (`ScriptHandler` inline or `FromFile`). See [Item Events](item-events.md). |
 | `Recipe`            | `RecipeReference?` | `null`           | Optional recipe attached to this item. Touched during compile so a `RecipeReference<T>` can register the recipe without a separate `AddRecipe<T>()` call. See [Asset References](../advanced/asset-references.md#recipereference). |
 | `DynamicTraits`     | `Trait[]`          | `[]`             | Hand-built `Trait` components for identifiers without a generated trait interface. See [Dynamic Traits](../advanced/trait-system.md#dynamic-traits). |
@@ -64,19 +64,19 @@ public class LasagnaItem : Item, IFood, IBlockPlacer, IUseAnimation, IUseModifie
     // IFood
     int IFood.Nutrition => 5;
     float IFood.SaturationModifier => 0.9f;
-    dynamic IFood.UsingConvertsTo => "minecraft:bowl";
+    Either<string, Dictionary<string, string>> IFood.UsingConvertsTo => "minecraft:bowl";
 
     // Required with food: non-zero use duration (and usually an eat animation)
     string IUseAnimation.Value => "eat";
     float IUseModifiers.UseDuration => 1.6f;
     float IUseModifiers.MovementModifier => 0.35f;
-    string IUseModifiers.StartUsing => IUseModifiers.StartUsing_Always;
+    string IUseModifiers.StartUsing => IUseModifiers.Startusing_Always;
     // StartSound is abstract; exclude when you have no start sound
     [IngotExclude]
     string IUseModifiers.StartSound => null!;
 
     // IBlockPlacer
-    string IBlockPlacer.Block => "test:block_of_dense_lasagna";
+    Identifier IBlockPlacer.Block => "test:block_of_dense_lasagna";
     bool IBlockPlacer.ReplaceBlockItem => true;
 }
 ```
@@ -88,7 +88,7 @@ public class LasagnaItem : Item, IFood, IBlockPlacer, IUseAnimation, IUseModifie
 > Some item traits declare a minimum content `format_version` via `[TraitFormatVersion]`. Reflection **throws** if your item's `FormatVersion` is lower. Notable examples: `IUseModifiers` requires `1.26.30`; `IBlockPlacer` and `IDamage` require `1.26.0`; `ICompostable` requires `1.21.50`. Default `Item.FormatVersion` is `1.21.90`.
 
 > [!NOTE]
-> Regenerated item traits typically use `string`, `dynamic`, or `string[]` for identifiers and unresolved schema types. Strings are valid for `IFood.UsingConvertsTo` and `IBlockPlacer.Block`. Optional [shared constructs](../advanced/trait-system.md#shared-constructs) still exist for hand-written traits and helpers.
+> Regenerated item traits typically use `string`, `dynamic`, or `string[]` for identifiers and unresolved schema types. Some properties use richer types: `IFood.UsingConvertsTo` is an `Either<string, Dictionary<string, string>>` and `IBlockPlacer.Block` is an `Identifier`; both accept a plain string through an implicit conversion. Optional [shared constructs](../advanced/trait-system.md#shared-constructs) still exist for hand-written traits and helpers.
 
 > [!TIP]
 > Because some traits will have common property names, its recommended to implement the properties explicitly to be more readable, less ambiguous and it also looks prettier.
@@ -148,16 +148,18 @@ See the dedicated [Item Events](item-events.md) guide for the full event list, t
 
 ## Compilation & Registration
 
-Register items with `Pack.Create` and declare icon paths on the item class:
+Register items with `Pack.Create` and supply the icon source with a `TextureReference<TItem>` on the item class:
 
 ```csharp
 using ingot.Core;
+using ingot.Core.Behaviour.Item;
+using ingot.Core.Common;
+using ingot.Core.Resource.Referencers;
 
 public class LasagnaItem : Item
 {
     public override Identifier Identifier => new("test:lasagna");
-    public override string Texture => "lasagna";
-    public override string? TexturePath => "assets/lasagna.png";
+    public override string Texture => new TextureReference<LasagnaItem>("assets/lasagna.png");
 }
 
 const string packUuid = "77f1fef2-bb39-411a-b25c-ae475c21169f";
@@ -169,7 +171,7 @@ Pack pack = Pack.Create(packUuid, "My Addon", "Items made with ingot")
 pack.Compile("./output");
 ```
 
-To register a pre-configured instance, use `pack.BehaviourPack.AddItemFromInstance(inst)`. Direct compile helpers are `Item.Compile(Type)`, `Item.Compile<T>()`, and `Item.CompileFromInstance(inst)`.
+`TextureReference<LasagnaItem>` auto-registers `assets/lasagna.png` when the pack compiles. To register a pre-configured instance, use `pack.AddItem(inst)`. Direct compile helpers are `Item.Compile(Type)`, `Item.Compile<T>()`, and `Item.CompileFromInstance(inst)`.
 
 > [!TIP]
 > Use `pack.AddItemTexture(key, path)` only when you need a manual override. Capture identifiers from your item class for cross-references (recipes, loot tables, scripts, etc.) without repeating string literals.
