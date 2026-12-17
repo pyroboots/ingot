@@ -1,155 +1,89 @@
-using ingot.Core.Common;
+using ingot.Core.Compiling;
+
 using Newtonsoft.Json;
 
 namespace ingot.Core;
 
 /// <summary>
-/// Internal use class for emitting compile time logs
+/// Ambient facade over the active compilation context
 /// </summary>
+/// <remarks>
+/// Prefer CompileContext in new code. This type exists so existing content and resource
+/// handlers can reach the session without threading a context parameter through every call.
+/// </remarks>
 public static class CompilerState
 {
-    private static readonly AsyncLocal<CompilerContext> Context = new();
-
-    private static CompilerContext Current => Context.Value ??= new();
+    /// <summary>
+    /// Pack currently being compiled, or null when detached
+    /// </summary>
+    public static Pack? CurrentPack => CompileAmbient.PackOrNull;
 
     /// <summary>
-    /// Whether logs produced by <see cref="Info"/> appear in the console
+    /// Whether info messages are printed to the console
     /// </summary>
     public static bool ShowInfoLogs
     {
-        get => Current.ShowInfoLogs;
-        set => Current.ShowInfoLogs = value;
-    }
-
-    /// <summary>
-    /// Number of warning emitted during compilation
-    /// </summary>
-    public static int WarningCount { get; private set; } = 0;
-    
-    /// <summary>
-    /// Number of info messages emitted during compilation
-    /// </summary>
-    public static int InfoCount { get; private set; } = 0;
-
-    /// <summary>
-    /// Current pack being compiled. Useful for <see cref="BehaviourPack"/> to generate content for <see cref="ResourcePack"/> and vice versa
-    /// </summary>
-    public static Pack? CurrentPack
-    {
-        get => Current.CurrentPack;
-        set => Current.CurrentPack = value;
-    }
-    
-    /// <summary>
-    /// Contains cached information of pack contents
-    /// </summary>
-    public static IngotCache? Cache
-    {
-        get => Current.Cache;
-        set => Current.Cache = value;
-    }
-
-    /// <summary>
-    /// Clears accumulated logs and resets compile-time state before a new pack compilation.
-    /// </summary>
-    public static void Reset()
-    {
-        Context.Value = new CompilerContext();
-    }
-
-    /// <summary>
-    /// Push a new section onto the trace stack
-    /// </summary>
-    /// <param name="trace">Name of the section to show up in any produced logs or warnings</param>
-    public static void Push(string trace) => Current.TraceStack.Push(trace);
-
-    /// <summary>
-    /// Ends the previous section
-    /// </summary>
-    public static void Pop() => Current.TraceStack.Pop();
-
-    private static string GetTrace() =>
-        string.Join('/', Current.TraceStack.ToArray().Reverse());
-
-    /// <summary>
-    /// Writes a warning to the console and in the JSON output
-    /// </summary>
-    /// <param name="w">Used to write the warning in the JSON source</param>
-    /// <param name="msg">Message to write</param>
-    public static void Warn(ref JsonWriter? w, string msg)
-    {
-        WarningCount++;
-        string warning = $"/!\\ [{GetTrace()}] {msg}";
-        Current.Logs.Add(warning);
-        
-        Console.ForegroundColor = ConsoleColor.Yellow;
-        Console.WriteLine(warning);
-        Console.ResetColor();
-
-        if (w is not null)
+        get => CompileAmbient.ContextOrNull?.Log.ShowInfoLogs ?? false;
+        set
         {
-            w.WriteWhitespace("\n");
-            w.WriteComment(msg);
+            CompileContext? ctx = CompileAmbient.ContextOrNull;
+            if (ctx is not null)
+                ctx.Log.ShowInfoLogs = value;
         }
     }
 
     /// <summary>
-    /// Writes a warning to the console and in the JSON output
+    /// Number of warnings in the active session
     /// </summary>
-    /// <param name="msg">Message to write</param>
-    public static void Warn(string msg)
-    {
-        JsonWriter? dummy = null;
-        Warn(ref dummy, msg);
-    }
+    public static int WarningCount => CompileAmbient.ContextOrNull?.Log.WarningCount ?? 0;
 
     /// <summary>
-    /// Logs information in the compilation process
+    /// Number of info messages in the active session
     /// </summary>
-    /// <param name="msg">Info</param>
-    public static void Info(string msg)
-    {
-        InfoCount++;
-        string log = $"(i) [{GetTrace()}] {msg}";
-        Current.Logs.Add(log);
-
-        if (ShowInfoLogs)
-        {
-            Console.ForegroundColor = ConsoleColor.DarkGray;
-            Console.WriteLine(log);
-            Console.ResetColor();
-        }
-    }
+    public static int InfoCount => CompileAmbient.ContextOrNull?.Log.InfoCount ?? 0;
 
     /// <summary>
-    /// Returns logs as a list
+    /// Log lines from the active session
     /// </summary>
-    public static List<string> GetLogs() => Current.Logs;
+    public static IReadOnlyList<string> Logs => CompileAmbient.ContextOrNull?.Log.GetLogs() ?? [];
 
-    private sealed class CompilerContext
-    {
-        public Stack<string> TraceStack = new(["pack"]);
-        public List<string> Logs = new();
-        public bool ShowInfoLogs;
-        public Pack? CurrentPack;
-        public IngotCache? Cache;
-    }
-}
+    /// <summary>
+    /// Snapshot of log lines from the active session
+    /// </summary>
+    public static IReadOnlyList<string> GetLogs() => Logs;
 
-/// <summary>
-/// Cache of content at compile time
-/// </summary>
-public struct IngotCache
-{
-    [JsonProperty("rpUuid")]
-    public string ResourceUuid;
-    [JsonProperty("bpUuid")]
-    public string BehaviourUuid;
-    
-    [JsonProperty("entities")]
-    public string[] Entities;
-    [JsonProperty("blocks")]
-    public string[] Blocks;
-    [JsonProperty("items")]
-    public string[] Items;
+    /// <summary>
+    /// Resets compile state by clearing the ambient context
+    /// </summary>
+    public static void Reset() => CompileContext.SetCurrent(null);
+
+    /// <summary>
+    /// Pushes a trace segment
+    /// </summary>
+    /// <param name="trace">Segment to push</param>
+    public static void Push(string trace) => CompileAmbient.Push(trace);
+
+    /// <summary>
+    /// Pops the current trace segment
+    /// </summary>
+    public static void Pop() => CompileAmbient.Pop();
+
+    /// <summary>
+    /// Writes a warning to the log and optionally into JSON output
+    /// </summary>
+    /// <param name="w">Writer to annotate with a comment</param>
+    /// <param name="msg">Warning message</param>
+    public static void Warn(ref JsonWriter? w, string msg) => CompileAmbient.Warn(ref w, msg);
+
+    /// <summary>
+    /// Writes a warning to the log
+    /// </summary>
+    /// <param name="msg">Warning message</param>
+    public static void Warn(string msg) => CompileAmbient.Warn(msg);
+
+    /// <summary>
+    /// Logs an info message
+    /// </summary>
+    /// <param name="msg">Info message</param>
+    public static void Info(string msg) => CompileAmbient.Info(msg);
 }

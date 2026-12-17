@@ -4,20 +4,50 @@ This page is a historical reference for **ingot**'s past versions including the 
 
 ## Notation
 
-**ingot** follows standard semantic versioning (`x.x.x`) with a few additions. **ingot** versions are given extra tags when the commit does not affect library functionality or it is not ready for a full release yet. There are 4 tags, all followed by a number that counts the number of commits that qualify that tag:
+**ingot** uses semantic versioning for anything that ships or is meant to be installed. The package version and the version on this page stay the same string.
 
-- `-d` - Used to mark commits that affect **documentation** but do **not** affect the core library
-- `-e` - Used to mark commits that are **external** to the library (e.g: changing `ingot.Example` does not affect `ingot.Core` in terms of functionality)
-- `-a` - Used to mark commits to **accumulate**. As a general practice, I'd never publish more than one release of **ingot** per day, but in the event that happens, updates are accumulated until the next release
-- `-s` - Used to mark commits that are **staging** commits (e.g: the first concrete part of an implementation so I can experiment with the rest locally). Similar to pre-releases
+| Kind | Form | Example |
+| --- | --- | --- |
+| Release | `MAJOR.MINOR.PATCH` | `1.2.1` |
+| Experiment, not ready to ship | `MAJOR.MINOR.PATCH-alpha.N` | `1.3.0-alpha.1` |
+| Release candidate | `MAJOR.MINOR.PATCH-rc.N` | `1.3.0-rc.1` |
 
-So a version with 2 consecutive documentation updates without a release would use the `-d2` tag. A documentation update followed by an accumulation would become `1.0.0-a1d2`
+`N` counts that channel since the last release. Identifiers are dot-separated, so ordering matches SemVer and NuGet: `1.3.0-alpha.1` < `1.3.0-alpha.2` < `1.3.0-rc.1` < `1.3.0`.
 
-> [!NOTE]
-> The tagging system is designed so that the repository version stays the same as the package version because tags are always dropped on the next release:
-> `1.0.0-d1 -> 1.0.0-a1d2 -> 1.0.1`
+Commits that do not change library behaviour do not get a new version. Documentation, examples, and chores stay on the last package version. What kind of commit it was goes in **Classification**, not in the version string:
+
+```md
+### `1.2.1` - docs catchup
+
+**Classification:** docs
+```
+
+A second docs commit is another heading under `1.2.1`. The next library change bumps patch, minor, or major.
 
 ## Versions
+
+### `2.0.0-alpha.1` - `the grand rewrite`
+
+**Classification:** `major`
+
+**Name:** `LapisBrush`
+
+**Changes:**
+
+* major: lift content types out of Behaviour and add the compiling session
+* moved Behaviour/Block, Entity, Item, Loot, and Recipe to their own trees
+* added Compiling (CompileSession, CompileContext, CompileAmbient, CompileLog, CompileResult, CompileTrace, CompileOptions, ParallelJson, SideEffectBag)
+* moved shared internals under Common/Internal and renamed IngotCommon to Ingot
+* rebuilt Pack, McaddonWriter, Resource, Scripting, and TextureAutoRegistration against the new layout
+* updated examples, tests, and the version-history notation to match
+
+**Notes:**
+
+* docs pending complete rewrite to match new API surface
+* `ingot.Example.BricksGalore` throws `System.InvalidOperationException` @ line 282 of `TextureManager.cs`: need to look into it, appears to be due to new parallelization
+
+> [!NOTE]
+> Entries below this point use an older suffix scheme (`-d`, `-e`, `-s`, `-rc`, sometimes joined, as in `1.2.0-e1a1`) because I thought it was cool but was actually just convoluted. Those are kept as published for the sake of clarity.
 
 ### `1.2.1` - `particle textures now register to correct dir`
 
@@ -72,7 +102,7 @@ So a version with 2 consecutive documentation updates without a release would us
 * added IdentifierJsonConverter to convert Identifiers to json - small step to moving away from ICompilableFragments
 * added IPack.Configure
 
-### `1.1.0-a1` - `string[]` `ITick.IntervalRange` to `int[]`
+### `1.1.0-rc1` - `string[]` `ITick.IntervalRange` to `int[]`
 
 **Classification:** `patch`
 
@@ -807,7 +837,7 @@ So a version with 2 consecutive documentation updates without a release would us
 * add geometry registration via Pack.AddGeometry
 * generate blocks.json, en_US.lang, and rp folder stubs
 * add Block Geometry, ResourceTexture, Sound, and menu_category
-* add JsonEntity for pre-authored entity json
+* add JsonEntity for pre-rcuthored entity json
 * add Entity IsSpawnable and IsSummonable flags
 * add BehaviourPack TickFunctions support
 * fix block permutation conditions to query.block_state

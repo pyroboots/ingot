@@ -1,5 +1,6 @@
 using ingot.Core.Behaviour.Block;
-using ingot.Core.Behaviour.Block.BlockTraits;
+using ingot.Core.Block;
+using ingot.Core.Block.BlockTraits;
 using ingot.Core.Common;
 
 using Version = ingot.Core.Common.Version;

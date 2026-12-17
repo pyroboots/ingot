@@ -1,9 +1,13 @@
+using BlockEntity = ingot.Core.Block.Block;
 using System.Reflection;
 
 using ingot.Core.Behaviour.Block;
 using ingot.Core.Behaviour.Entity;
 using ingot.Core.Behaviour.Item;
+using ingot.Core.Block;
 using ingot.Core.Common;
+using ingot.Core.Common.Internal;
+
 using Newtonsoft.Json;
 using Version = ingot.Core.Common.Version;
 
@@ -155,16 +159,16 @@ public static class TraitSystem
                 continue;
             }
 
-            if (GetAttribute<IngotExcludeAttribute>(property, iface, concreteType) is not null)
+            if (ReflectionHelper.GetAttribute<IngotExcludeAttribute>(property, iface, concreteType) is not null)
             {
                 CompilerState.Pop();
                 continue;
             }
 
             object? value = null;
-            if (GetAttribute<IngotOverrideAttribute>(property, iface, concreteType) is not null)
+            if (ReflectionHelper.GetAttribute<IngotOverrideAttribute>(property, iface, concreteType) is not null)
             {
-                IngotOverrideAttribute overrideAttributeAttr = GetAttribute<IngotOverrideAttribute>(property, iface, concreteType)!;
+                IngotOverrideAttribute overrideAttributeAttr = ReflectionHelper.GetAttribute<IngotOverrideAttribute>(property, iface, concreteType)!;
                 value = overrideAttributeAttr.OverrideValue;
             }
             else
@@ -201,130 +205,6 @@ public static class TraitSystem
 
         return properties;
     }
-    
-    /// <summary>
-    /// 
-    /// </summary>
-    /// <param name="interfaceProperty"></param>
-    /// <param name="iface"></param>
-    /// <param name="concreteType"></param>
-    /// <typeparam name="T"></typeparam>
-    /// <returns></returns>
-    public static T? GetAttribute<T>(PropertyInfo interfaceProperty, Type iface, Type concreteType) where T : Attribute
-    {
-        if (interfaceProperty.GetCustomAttribute<T>(inherit: true) is not null)
-            return interfaceProperty.GetCustomAttribute<T>(inherit: true);
-
-        // implicit public implementation with the same name
-        PropertyInfo? publicImpl = concreteType.GetProperty(
-            interfaceProperty.Name,
-            BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
-        if (publicImpl is null)
-        {
-            // walk base types for public implementations
-            for (Type? t = concreteType; t is not null && t != typeof(object); t = t.BaseType)
-            {
-                publicImpl = t.GetProperty(
-                    interfaceProperty.Name,
-                    BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
-                if (publicImpl is not null)
-                    break;
-            }
-        }
-
-        if (publicImpl?.GetCustomAttribute<T>(inherit: true) is not null)
-            return publicImpl?.GetCustomAttribute<T>(inherit: true);
-
-        // explicit interface implementation: map interface getter -> target method, then its declaring property
-        if (!iface.IsInterface || !iface.IsAssignableFrom(concreteType))
-            return null;
-
-        InterfaceMapping map = concreteType.GetInterfaceMap(iface);
-        MethodInfo? interfaceGetter = interfaceProperty.GetGetMethod();
-        if (interfaceGetter is null)
-            return null;
-
-        for (int i = 0; i < map.InterfaceMethods.Length; i++)
-        {
-            if (map.InterfaceMethods[i] != interfaceGetter)
-                continue;
-
-            MethodInfo target = map.TargetMethods[i];
-            if (target.GetCustomAttribute<T>(inherit: true) is not null)
-                return target.GetCustomAttribute<T>(inherit: true);
-
-            // attributes on the explicit property itself (via accessor metadata token / declaring type scan)
-            foreach (PropertyInfo prop in target.DeclaringType!.GetProperties(
-                         BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly))
-            {
-                if (prop.GetGetMethod(nonPublic: true) == target
-                    && prop.GetCustomAttribute<T>(inherit: true) is not null)
-                    return prop.GetCustomAttribute<T>(inherit: true);
-            }
-
-            break;
-        }
-
-        return null;
-    }
-    
-    private static T[]? GetAttributes<T>(PropertyInfo interfaceProperty, Type iface, Type concreteType) where T : Attribute
-    {
-        if (interfaceProperty.GetCustomAttributes<T>(inherit: true).Any())
-            return interfaceProperty.GetCustomAttributes<T>(inherit: true).ToArray();
-
-        // implicit public implementation with the same name
-        PropertyInfo? publicImpl = concreteType.GetProperty(
-            interfaceProperty.Name,
-            BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
-        if (publicImpl is null)
-        {
-            // walk base types for public implementations
-            for (Type? t = concreteType; t is not null && t != typeof(object); t = t.BaseType)
-            {
-                publicImpl = t.GetProperty(
-                    interfaceProperty.Name,
-                    BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
-                if (publicImpl is not null)
-                    break;
-            }
-        }
-
-        if (publicImpl?.GetCustomAttributes<T>(inherit: true) is not null && (publicImpl?.GetCustomAttributes<T>(inherit: true)!).Any())
-            return publicImpl?.GetCustomAttributes<T>(inherit: true).ToArray();
-
-        // explicit interface implementation: map interface getter -> target method, then its declaring property
-        if (!iface.IsInterface || !iface.IsAssignableFrom(concreteType))
-            return null;
-
-        InterfaceMapping map = concreteType.GetInterfaceMap(iface);
-        MethodInfo? interfaceGetter = interfaceProperty.GetGetMethod();
-        if (interfaceGetter is null)
-            return null;
-
-        for (int i = 0; i < map.InterfaceMethods.Length; i++)
-        {
-            if (map.InterfaceMethods[i] != interfaceGetter)
-                continue;
-
-            MethodInfo target = map.TargetMethods[i];
-            if (target.GetCustomAttributes<T>(inherit: true).Any())
-                return target.GetCustomAttributes<T>(inherit: true).ToArray();
-
-            // attributes on the explicit property itself (via accessor metadata token / declaring type scan)
-            foreach (PropertyInfo prop in target.DeclaringType!.GetProperties(
-                         BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly))
-            {
-                if (prop.GetGetMethod(nonPublic: true) == target
-                    && prop.GetCustomAttributes<T>(inherit: true).Any())
-                    return prop.GetCustomAttributes<T>(inherit: true).ToArray();
-            }
-
-            break;
-        }
-
-        return null;
-    }
 
     private static void ValidateProperty(
         object? value,
@@ -333,9 +213,9 @@ public static class TraitSystem
         Type concreteType)
     {
         TraitPropertyConstraintAttribute[] constraints =
-            GetAttributes<TraitPropertyConstraintAttribute>(interfaceProperty, iface, concreteType) ?? [];
+            ReflectionHelper.GetAttributes<TraitPropertyConstraintAttribute>(interfaceProperty, iface, concreteType) ?? [];
         TraitPropertyWarningAttribute[] warnings =
-            GetAttributes<TraitPropertyWarningAttribute>(interfaceProperty, iface, concreteType) ?? [];
+            ReflectionHelper.GetAttributes<TraitPropertyWarningAttribute>(interfaceProperty, iface, concreteType) ?? [];
 
         if (value is Either either)
             value = either.Value;
@@ -568,7 +448,7 @@ public static class TraitSystem
     private static Version GetContentFormatVersion(object instance) => instance switch
     {
         Item item => item.FormatVersion,
-        Block block => block.FormatVersion,
+        BlockEntity block => block.FormatVersion,
         Entity entity => entity.FormatVersion,
         BlockPermutation permutation => permutation.Parent.FormatVersion,
         _ => throw new ArgumentException(

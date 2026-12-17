@@ -88,7 +88,7 @@ public partial class Molang
     }
     
     /// <summary>
-    /// <c>... && rightExpr</c>
+    /// <c>... &amp;&amp; rightExpr</c>
     /// </summary>
     public Molang And()
     {

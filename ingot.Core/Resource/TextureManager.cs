@@ -1,3 +1,4 @@
+using ingot.Core.Common.Internal;
 using ingot.Core.Common;
 
 using Newtonsoft.Json;
@@ -7,7 +8,7 @@ namespace ingot.Core.Resource;
 /// <summary>
 /// Texture atlases, loose entity/particle/UI PNGs, and flipbook definitions for a resource pack.
 /// </summary>
-public class TextureManager(ResourcePack pack)
+public class TextureManager(Pack pack)
 {
     internal readonly record struct TextureSource(string SourcePath, string RpName);
 
@@ -177,9 +178,9 @@ internal class TextureAtlasJsonConverter : JsonConverter<TextureAtlas>
 [JsonConverter(typeof(TextureAtlasJsonConverter))]
 public class TextureAtlas
 {
-    private readonly ResourcePack _pack;
+    private readonly Pack _pack;
 
-    internal TextureAtlas(ResourcePack pack, string atlasName, string subdirectory, bool includeMipSettings = false)
+    internal TextureAtlas(Pack pack, string atlasName, string subdirectory, bool includeMipSettings = false)
     {
         _pack = pack;
         TextureName = atlasName;

@@ -7,11 +7,26 @@ namespace ingot.Core.Common;
 
 using System.Text.RegularExpressions;
 
+internal class IdentifierJsonConverter : JsonConverter<Identifier>
+{
+    public override void WriteJson(JsonWriter writer, Identifier? value, JsonSerializer serializer)
+    {
+        if (value is null) throw new ArgumentNullException(nameof(value));
+        writer.WriteValue(value.ToString());
+    }
+
+    public override Identifier? ReadJson(JsonReader reader, Type objectType, Identifier? existingValue, bool hasExistingValue,
+        JsonSerializer serializer)
+    {
+        return new(reader.ReadAsString() ?? throw new InvalidOperationException());
+    }
+}
+
 /// <summary>
 /// Internal use class to represent a Minecraft identifier
 /// </summary>
-[JsonConverter(typeof(CompilableFragmentJsonConverter<Identifier>))]
-public class Identifier : IEquatable<Identifier>, ICompilableFragment
+[JsonConverter(typeof(IdentifierJsonConverter))]
+public class Identifier : IEquatable<Identifier>
 {
     /// <summary>
     /// The <c>minecraft</c> part in <c>minecraft:dirt</c>
@@ -151,9 +166,6 @@ public class Identifier : IEquatable<Identifier>, ICompilableFragment
     /// <inheritdoc/>
     public override string ToString()
         => Auxiliary is null ? $"{Namespace}:{Name}" : $"{Namespace}:{Name}:{Auxiliary}";
-
-    /// <inheritdoc/>
-    public void Compile(ref JsonWriter writer) => writer.WriteValue(ToString());
 
     /// <inheritdoc/>
     public bool Equals(Identifier? other)

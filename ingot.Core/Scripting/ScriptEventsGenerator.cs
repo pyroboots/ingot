@@ -1,6 +1,7 @@
 using System.Text;
 
 using ingot.Core.Common;
+using ingot.Core.Compiling;
 
 namespace ingot.Core.Scripting;
 
@@ -19,9 +20,9 @@ internal static class ScriptEventsGenerator
         sb.AppendLine();
         sb.AppendLine("import { system } from \"@minecraft/server\";");
 
-        // Extra Script API modules (e.g. @minecraft/server-ui) are imported as namespaces
-        // so handler bodies can reference them, e.g. `new serverUi.MessageFormData()`.
-        foreach (string module in CompilerState.CurrentPack!.ScriptApiModules.Keys)
+        // extra modules are imported as namespaces so handlers can reference them
+        // e.g. new serverUi.MessageFormData()
+        foreach (string module in CompileAmbient.PackOrNull?.ScriptApiModules.Keys ?? Enumerable.Empty<string>())
         {
             if (module == "@minecraft/server") continue;
             sb.AppendLine($"import * as {ModuleImportAlias(module)} from \"{module}\";");

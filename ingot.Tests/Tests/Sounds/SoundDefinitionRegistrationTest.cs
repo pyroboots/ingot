@@ -266,7 +266,7 @@ public class SoundDefinitionRegistrationTest
             category: SoundCategory.Neutral);
 
         Assert.Same(pack, result);
-        Assert.Contains("example.toot", pack.ResourcePack.SoundDefinitionIds);
+        Assert.Contains("example.toot", pack.SoundDefinitionIds);
     }
 
     [Fact]

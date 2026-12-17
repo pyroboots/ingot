@@ -118,8 +118,8 @@ public class ParticleRegistrationTest
             .AddParticleTexture("sparkle", FixturePaths.Resolve("auto.png"));
 
         Assert.Same(pack, result);
-        Assert.Contains("test:sparkle", pack.ResourcePack.ParticleIds);
-        Assert.Contains("sparkle", pack.ResourcePack.ParticleTextureKeys);
+        Assert.Contains("test:sparkle", pack.ParticleIds);
+        Assert.Contains("sparkle", pack.ParticleTextureKeys);
     }
 
     [Theory]

@@ -1,4 +1,5 @@
-using ingot.Core.Behaviour.Block;
+using ingot.Core.Common.Internal;
+using BlockEntity = ingot.Core.Block.Block;
 
 using Newtonsoft.Json;
 
@@ -7,8 +8,38 @@ namespace ingot.Core.Common.SharedConstructs;
 /// <summary>
 /// References a block type
 /// </summary>
-[JsonConverter(typeof(CompilableFragmentJsonConverter<BlockTypeDescriptor>))]
-public class BlockTypeDescriptor : ICompilableFragment
+internal class BlockTypeDescriptorJsonConverter : JsonConverter<BlockTypeDescriptor>
+{
+    public override void WriteJson(JsonWriter writer, BlockTypeDescriptor? value, JsonSerializer serializer)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        JsonHelper json = new(writer);
+
+        if (value.States is not null)
+        {
+            json.Object("", () =>
+            {
+                json.Property("name", value.Name);
+                json.Object("states", () =>
+                {
+                    foreach (var state in value.States)
+                        json.Property(state.Key, state.Value.Value);
+                });
+            });
+        }
+        else writer.WriteValue(value.Name);
+    }
+
+    public override BlockTypeDescriptor? ReadJson(JsonReader reader, Type objectType, BlockTypeDescriptor? existingValue,
+        bool hasExistingValue, JsonSerializer serializer) =>
+        throw new NotImplementedException();
+}
+
+/// <summary>
+/// Describes a block type, optionally with states
+/// </summary>
+[JsonConverter(typeof(BlockTypeDescriptorJsonConverter))]
+public class BlockTypeDescriptor
 {
     /// <summary>
     /// Identifier of the block
@@ -19,26 +50,6 @@ public class BlockTypeDescriptor : ICompilableFragment
     /// Required states to qualify this permutation
     /// </summary>
     public Dictionary<Identifier, Either<int, float, string, bool>>? States;
-    
-    /// <inheritdoc/>
-    public void Compile(ref JsonWriter writer)
-    {
-        JsonHelper json = new(ref writer);
-
-        if (States is not null)
-        {
-            json.Object("", () =>
-            {
-                json.Property("name", Name);
-                json.Object("states", () =>
-                {
-                    foreach (var state in States)
-                        json.Property(state.Key, state.Value.Value);
-                });
-            });   
-        }
-        else writer.WriteValue(Name);
-    }
 
     /// <summary>
     /// <see cref="BlockTypeDescriptor"/> -> <see cref="string"/>
@@ -49,7 +60,7 @@ public class BlockTypeDescriptor : ICompilableFragment
     /// </summary>
     public static implicit operator BlockTypeDescriptor(string str) => new() { Name = str };
     /// <summary>
-    /// <see cref="Block"/> -> <see cref="BlockTypeDescriptor"/>
+    /// <see cref="BlockEntity"/> -> <see cref="BlockTypeDescriptor"/>
     /// </summary>
-    public static implicit operator BlockTypeDescriptor(Block block) => new() { Name = block.Identifier };
+    public static implicit operator BlockTypeDescriptor(BlockEntity block) => new() { Name = block.Identifier };
 }

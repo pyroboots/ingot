@@ -1,5 +1,6 @@
 using ingot.Core;
 using ingot.Core.Behaviour.Block;
+using ingot.Core.Block;
 using ingot.Core.Behaviour.Item;
 using ingot.Core.Common;
 using ingot.Core.TraitSystem;
@@ -53,7 +54,7 @@ public class ValueConstraintAndWarningTest
 
         _ = TraitSystem.GetTraits(new EatAnimationItem(), TraitSystem.TraitType.Item);
 
-        List<string> logs = CompilerState.GetLogs();
+        List<string> logs = CompilerState.GetLogs().ToList();
         Assert.DoesNotContain(logs, l => l.Contains("is broken"));
 
         CompilerState.Pop();

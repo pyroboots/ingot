@@ -1,7 +1,9 @@
 using ingot.Core.Behaviour.Block;
+using BlockEntity = ingot.Core.Block.Block;
 using ingot.Core.Behaviour.Entity;
 using ingot.Core.Behaviour.Item;
 using ingot.Core.Common;
+using ingot.Core.Common.Internal;
 
 namespace ingot.Core.Resource.Referencers;
 
@@ -9,7 +11,7 @@ namespace ingot.Core.Resource.Referencers;
 /// Represents a Minecraft texture
 /// </summary>
 /// <typeparam name="TParent">Parent class of the texture. Determines the type of texture during registration</typeparam>
-public class TextureReference<TParent> where TParent : class, IIdentifiable, ITraitable, IConcreteCompilable<TParent>, new()
+public class TextureReference<TParent> where TParent : class, IIdentifiable, new()
 {
     private readonly string _id;
     
@@ -31,11 +33,11 @@ public class TextureReference<TParent> where TParent : class, IIdentifiable, ITr
 
         bool registered;
         if (typeof(TParent).IsAssignableTo(typeof(Entity)))
-            registered = pack.ResourcePack.Textures.TryAddEntityTexture(_id, path);
+            registered = pack.Textures.TryAddEntityTexture(_id, path);
         else if (typeof(TParent).IsAssignableTo(typeof(Item)))
-            registered = pack.ResourcePack.Textures.TryAddItemTexture(_id, path);
-        else if (typeof(TParent).IsAssignableTo(typeof(Block)))
-            registered = pack.ResourcePack.Textures.TryAddBlockTexture(_id, path);
+            registered = pack.Textures.TryAddItemTexture(_id, path);
+        else if (typeof(TParent).IsAssignableTo(typeof(BlockEntity)))
+            registered = pack.Textures.TryAddBlockTexture(_id, path);
         else
             throw new ArgumentException("TParent must be Entity, Item, or Block");
         

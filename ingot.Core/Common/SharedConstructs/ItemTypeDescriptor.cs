@@ -7,19 +7,29 @@ namespace ingot.Core.Common.SharedConstructs;
 /// <summary>
 /// References an item type
 /// </summary>
-public class ItemTypeDescriptor : ICompilableFragment
+internal class ItemTypeDescriptorJsonConverter : JsonConverter<ItemTypeDescriptor>
+{
+    public override void WriteJson(JsonWriter writer, ItemTypeDescriptor? value, JsonSerializer serializer)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        writer.WriteValue(value.Name.ToString());
+    }
+
+    public override ItemTypeDescriptor? ReadJson(JsonReader reader, Type objectType, ItemTypeDescriptor? existingValue,
+        bool hasExistingValue, JsonSerializer serializer) =>
+        throw new NotImplementedException();
+}
+
+/// <summary>
+/// Describes an item type by identifier
+/// </summary>
+[JsonConverter(typeof(ItemTypeDescriptorJsonConverter))]
+public class ItemTypeDescriptor
 {
     /// <summary>
     /// Identifier of the item
     /// </summary>
     public required Identifier Name;
-    
-    /// <inheritdoc/>
-    public void Compile(ref JsonWriter writer)
-    {
-        // name-only item descriptors compile as a bare identifier string
-        writer.WriteValue(Name.ToString());
-    }
 
     /// <summary>
     /// <see cref="ItemTypeDescriptor"/> -> <see cref="string"/>

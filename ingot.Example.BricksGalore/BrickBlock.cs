@@ -1,4 +1,5 @@
 using ingot.Core.Behaviour.Block;
+using ingot.Core.Block;
 using ingot.Core.Common;
 using ingot.Core.TraitSystem.Traits.Block;
 
@@ -6,7 +7,7 @@ namespace ingot.Example.BricksGalore;
 
 /// <summary>
 /// Brick block configured by an instance <see cref="Spec"/>. Registered with
-/// <c>BehaviourPack.AddBlockFromInstance</c> so each combo keeps its own data without
+/// <c>Pack.AddBlock</c> so each combo keeps its own data without
 /// per-combo runtime types.
 /// </summary>
 public class BrickBlock : Block, IDestructibleByMining, IDestructibleByExplosion

@@ -1,7 +1,9 @@
+using JsonSerializer = Newtonsoft.Json.JsonSerializer;
 using System.Text.Json;
 
 using ingot.Core.Behaviour.Block;
-using ingot.Core.Behaviour.Block.BlockTraits;
+using ingot.Core.Block;
+using ingot.Core.Block.BlockTraits;
 using ingot.Core.Common;
 using ingot.Core.Common.SharedConstructs;
 using ingot.Tests.Content;
@@ -186,7 +188,7 @@ file static class JsonTextWriterSink
     {
         using StringWriter sw = new();
         JsonWriter writer = new JsonTextWriter(sw);
-        Exception ex = Assert.Throws(exceptionType, () => trait.Compile(ref writer));
+        Exception ex = Assert.Throws(exceptionType, () => JsonSerializer.CreateDefault().Serialize(writer, trait));
         Assert.NotNull(ex);
     }
 }

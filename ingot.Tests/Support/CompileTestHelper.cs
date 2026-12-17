@@ -18,7 +18,7 @@ internal static class CompileTestHelper
         Pack pack = PackTestBuilder.Create().AddItem<TItem>();
         pack.Compile(output.Path, verbose: false);
 
-        string fileName = pack.BehaviourPack.Items[0].Identifier.Name + ".json";
+        string fileName = pack.Items[0].Identifier.Name + ".json";
         return File.ReadAllText(Path.Combine(output.Path, "bp", "items", fileName));
     }
 

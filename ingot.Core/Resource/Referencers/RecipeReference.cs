@@ -21,10 +21,10 @@ public class RecipeReference<TRecipe> where TRecipe : IRecipe, new()
         
         _id = new TRecipe().Identifier;
 
-        if (pack.BehaviourPack.Recipes.All((r) => r.Identifier != _id))
+        if (pack.Recipes.All((r) => r.Identifier != _id))
         {
             CompilerState.Info($"implicitly registered recipe {_id}");
-            pack.BehaviourPack.AddRecipe<TRecipe>();
+            pack.AddRecipe<TRecipe>();
         }
     }
 

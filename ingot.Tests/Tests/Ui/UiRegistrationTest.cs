@@ -205,8 +205,8 @@ public class UiRegistrationTest
             .AddUiTexture("button", FixturePaths.Resolve("auto.png"));
 
         Assert.Same(pack, result);
-        Assert.Contains("menu", pack.ResourcePack.UiIds);
-        Assert.Contains("button", pack.ResourcePack.UiTextureKeys);
+        Assert.Contains("menu", pack.UiIds);
+        Assert.Contains("button", pack.UiTextureKeys);
     }
 
     [Theory]

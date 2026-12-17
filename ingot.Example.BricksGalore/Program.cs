@@ -21,7 +21,7 @@ class Program
         CompilerState.ShowInfoLogs = true;
         CompilerState.Push("precompile");
 
-        IngotCommon.WriteHeader();
+        Ingot.WriteHeader();
 
         // 1. content registry (materials + patterns) - edit buildcontent()
         CompilerState.Push("content registration");
@@ -81,7 +81,7 @@ class Program
         foreach (BrickBlock block in blocks)
         {
             i++;
-            pack.BehaviourPack.AddBlockFromInstance(block);
+            pack.AddBlock(block);
             if (i % 50 == 0 || i == blocks.Count)
                 CompilerState.Info($"registered {i}/{blocks.Count} blocks");
         }
@@ -90,7 +90,7 @@ class Program
         foreach (BrickRecipe recipe in recipes)
         {
             i++;
-            pack.BehaviourPack.AddRecipeFromInstance(recipe);
+            pack.AddRecipe(recipe);
             if (i % 50 == 0 || i == recipes.Count)
                 CompilerState.Info($"registered {i}/{recipes.Count} recipes");
         }
@@ -105,8 +105,7 @@ class Program
         CompilerState.Pop();
 
         pack.CompileComMojang(
-            "/home/pyro/.var/app/io.mrarm.mcpelauncher/data/mcpelauncher/games/com.mojang/",
-            cache: true);
+            "/home/pyro/.var/app/io.mrarm.mcpelauncher/data/mcpelauncher/games/com.mojang/");
     }
 
     /// <summary>

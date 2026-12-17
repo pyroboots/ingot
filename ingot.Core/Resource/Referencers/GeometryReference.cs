@@ -1,4 +1,5 @@
 using ingot.Core.Behaviour.Block;
+using BlockEntity = ingot.Core.Block.Block;
 using ingot.Core.Behaviour.Entity;
 using ingot.Core.Common;
 
@@ -10,7 +11,7 @@ namespace ingot.Core.Resource.Referencers;
 /// Represents a Minecraft geometry
 /// </summary>
 /// <typeparam name="TParent">Parent class of the geometry. Determines the type of geometry during registration</typeparam>
-public class GeometryReference<TParent> where TParent : class, IIdentifiable, ITraitable, IConcreteCompilable<TParent>, new()
+public class GeometryReference<TParent> where TParent : class, new()
 {
     private readonly string _id;
     
@@ -30,13 +31,13 @@ public class GeometryReference<TParent> where TParent : class, IIdentifiable, IT
         _id = (string?)json.SelectToken("['minecraft:geometry'][0].description.identifier") 
               ?? throw new Exception("could not extract geometry id from source json");
         
-        if (pack.ResourcePack.Models.Contains(_id))
+        if (pack.Models.Contains(_id))
             return;
         
         if (typeof(TParent).IsAssignableTo(typeof(Entity)))
-            pack.ResourcePack.Models.AddEntity(_id, path);
-        else if (typeof(TParent).IsAssignableTo(typeof(Block)))
-            pack.ResourcePack.Models.Add(_id, path, modelsSubdir: "blocks");
+            pack.Models.AddEntity(_id, path);
+        else if (typeof(TParent).IsAssignableTo(typeof(BlockEntity)))
+            pack.Models.Add(_id, path, modelsSubdir: "blocks");
         else
             throw new ArgumentException("TParent must be Entity or Block");
         

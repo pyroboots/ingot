@@ -1,5 +1,7 @@
 using ingot.Core.Behaviour.Block;
 using ingot.Core.Common;
+using BlockEntity = ingot.Core.Block.Block;
+using ingot.Core.Common.Internal;
 
 using Newtonsoft.Json;
 
@@ -11,7 +13,7 @@ internal class ClientBlockDefinitionsJsonConverter : JsonConverter<ClientBlockDe
     {
         if (value is null) throw new ArgumentNullException(nameof(value));
 
-        JsonHelper json = new(ref writer);
+        JsonHelper json = new(writer);
         json.Object("", () =>
         {
             json.Property("format_version", "1.21.40");
@@ -44,7 +46,7 @@ public class ClientBlockDefinitions
 
         public override void WriteJson(JsonWriter writer, ClientBlockDefinition value, JsonSerializer serializer)
         {
-            JsonHelper json = new(ref writer);
+            JsonHelper json = new(writer);
             json.Object(value.Identifier, () =>
             {
                 json.Property("sound", value.Sound);
@@ -122,16 +124,16 @@ public class ClientBlockDefinitions
     /// <param name="definition">Client block definition to add</param>
     public void Add(ClientBlockDefinition definition) => Blocks.Add(definition);
 
+    // blocks can declare their client texture and sound directly, so seed those definitions
     internal void SeedFromPack(Pack pack)
     {
-        foreach (Block block in pack.BehaviourPack.Blocks)
+        foreach (BlockEntity block in pack.Blocks)
         {
             if (block.ResourceTexture is null && block.Sound is null)
                 continue;
             if (Blocks.Any(existing => existing.Identifier == block.Identifier))
                 continue;
 
-#pragma warning disable CS0618 // ResourceTexture is the blocks.json texture shortcut
             ClientBlockDefinition definition = new()
             {
                 Identifier = block.Identifier,
@@ -140,7 +142,6 @@ public class ClientBlockDefinitions
             if (block.ResourceTexture is not null)
                 definition.Textures = block.ResourceTexture;
             Add(definition);
-#pragma warning restore CS0618
         }
     }
 }

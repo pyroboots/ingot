@@ -1,4 +1,5 @@
 using ingot.Core.Common;
+using ingot.Core.Common.Internal;
 
 using Newtonsoft.Json;
 
@@ -10,7 +11,7 @@ internal class ClientBiomeDefinitionsJsonConverter : JsonConverter<ClientBiomeDe
     {
         if (value is null) throw new ArgumentNullException(nameof(value));
 
-        JsonHelper json = new(ref writer);
+        JsonHelper json = new(writer);
         json.Object("", () =>
         {
             json.Object("biomes", () =>
@@ -37,7 +38,7 @@ public class ClientBiomeDefinitions
     {
         public override void WriteJson(JsonWriter writer, ClientBiomeDefinition value, JsonSerializer serializer)
         {
-            JsonHelper json = new(ref writer);
+            JsonHelper json = new(writer);
             json.Object(value.Identifier.Value.ToString()!, () =>
             {
                 if (value.WaterSurfaceColor is not null)

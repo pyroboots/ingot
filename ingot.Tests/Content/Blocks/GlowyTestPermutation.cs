@@ -1,5 +1,6 @@
 using ingot.Core;
 using ingot.Core.Behaviour.Block;
+using ingot.Core.Block;
 using ingot.Core.Common;
 
 namespace ingot.Tests.Content.Blocks;

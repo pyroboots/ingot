@@ -20,10 +20,10 @@ public class LootTableReference<TLootTable> where TLootTable : LootTable, new()
                     ?? throw new InvalidOperationException("loot table registration only valid during pack compilation");
         
         _id = new TLootTable().Reference;
-        if (pack.BehaviourPack.LootTables.All((loot) => loot.Reference != _id))
+        if (pack.LootTables.All((loot) => loot.Reference != _id))
         {
             CompilerState.Info($"implicitly registered loot table {_id}");
-            pack.BehaviourPack.AddLootTable<TLootTable>();
+            pack.AddLootTable<TLootTable>();
         }
     }
 

@@ -36,4 +36,10 @@
       <Folder Include="TraitSystem\Traits\Item\" />
     </ItemGroup>
 
+    <ItemGroup>
+      <Compile Remove="Common\Internal\IContentType.cs" />
+      <Compile Remove="Compiling\IValidatable.cs" />
+      <Compile Remove="Components\ComponentSystem.cs" />
+    </ItemGroup>
+
 </Project>

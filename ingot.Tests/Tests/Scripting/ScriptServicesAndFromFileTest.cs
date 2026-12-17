@@ -1,5 +1,6 @@
 using ingot.Core;
 using ingot.Core.Behaviour.Block;
+using ingot.Core.Block;
 using ingot.Core.Common;
 using ingot.Core.Scripting;
 using ingot.Tests.Content;
@@ -136,7 +137,7 @@ public class ScriptServicesAndFromFileTest
             """);
 
         Pack pack = PackTestBuilder.Create();
-        pack.BehaviourPack.AddBlockFromInstance(new ImportHoistTestBlock(handlerPath));
+        pack.AddBlock(new ImportHoistTestBlock(handlerPath));
         pack.ScriptsEnabled = true;
         pack.AddScriptFile(helperPath);
         pack.Compile(output.Path, verbose: false);

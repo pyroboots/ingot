@@ -5,7 +5,7 @@ namespace ingot.Core.Common;
 /// <summary>
 /// Internal use implementation of a semantic version
 /// </summary>
-public class Version : ICompilableFragment, IComparable<Version>
+public class Version : IComparable<Version>
 {
     /// <summary>
     /// Major version component.
@@ -51,17 +51,7 @@ public class Version : ICompilableFragment, IComparable<Version>
     /// <summary>
     /// Returns the version as a <c>[major, minor, patch]</c> array for manifest JSON.
     /// </summary>
-    public int[] AsArray() => new[] { Major, Minor, Patch };
-
-    /// <inheritdoc/>
-    public void Compile(ref JsonWriter writer)
-    {
-        writer.WriteStartArray();
-        writer.WriteValue(Major);
-        writer.WriteValue(Minor);
-        writer.WriteValue(Patch);
-        writer.WriteEndArray();
-    }
+    public int[] ToArray() => new[] { Major, Minor, Patch };
     
     /// <summary>Component-wise less-than comparison.</summary>
     public static bool operator <(Version? left, Version? right)

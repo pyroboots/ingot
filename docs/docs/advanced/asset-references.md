@@ -34,7 +34,7 @@ Namespace: `ingot.Core.Resource`.
 
 ```csharp
 public class TextureReference<TParent>
-    where TParent : class, IIdentifiable, ITraitable, IConcreteCompilable<TParent>, new()
+    where TParent : class, IIdentifiable, ITraitable, new()
 ```
 
 `TParent` must be an `Entity`, `Item`, or `Block` subclass. It decides **which** resource API is used:
@@ -119,7 +119,7 @@ See also: [Resource Packs & Textures](../resource-packs.md), [Block Material Ins
 
 ```csharp
 public class GeometryReference<TParent>
-    where TParent : class, IIdentifiable, ITraitable, IConcreteCompilable<TParent>, new()
+    where TParent : class, IIdentifiable, ITraitable, new()
 ```
 
 `TParent` must be an `Entity` or `Block` subclass (`Item` throws `ArgumentException`). Registers a `.geo.json` source and returns the geometry id string.

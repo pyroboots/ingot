@@ -333,7 +333,7 @@ After adding a hand-written trait, make sure to also handle any special serializ
 
 ## Compiling Instances
 
-Content types that implement `IConcreteCompilable<T>` expose three static entry points:
+Content types such as `Block`, `Item`, and `Entity` expose three static entry points. Each type's JSON shape lives in its `JsonConverter`:
 
 | Method | Purpose |
 |--------|---------|

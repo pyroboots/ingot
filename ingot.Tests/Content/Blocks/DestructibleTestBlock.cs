@@ -1,4 +1,5 @@
 using ingot.Core.Behaviour.Block;
+using ingot.Core.Block;
 using ingot.Core.Common;
 using ingot.Core.TraitSystem.Traits.Block;
 

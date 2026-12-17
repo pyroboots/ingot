@@ -1,19 +1,38 @@
 using System.Text;
 
 using ingot.Core.Common;
+using ingot.Core.Common.Internal;
 
 using Newtonsoft.Json;
 
-using static ingot.Core.Common.JsonHelper;
+using static ingot.Core.Common.Internal.JsonHelper;
 
 using Formatting = ingot.Core.Common.Formatting;
 
 namespace ingot.Core.TraitSystem;
 
+internal class TraitPropertyJsonConverter : JsonConverter<TraitProperty>
+{
+    public override void WriteJson(JsonWriter writer, TraitProperty? value, JsonSerializer serializer)
+    {
+        if (value is null) throw new ArgumentNullException(nameof(value));
+        JsonHelper json = new(writer);
+        
+        json.Property(Formatting.PascalToSnakeCase(value.Name), value.Value);
+    }
+
+    public override TraitProperty? ReadJson(JsonReader reader, Type objectType, TraitProperty? existingValue, bool hasExistingValue,
+        JsonSerializer serializer)
+    {
+        throw new NotImplementedException();
+    }
+}
+
 /// <summary>
 /// Contains reflected data of a member in a trait interface
 /// </summary>
-public record TraitProperty : ICompilableFragment
+[JsonConverter(typeof(TraitPropertyJsonConverter))]
+public record TraitProperty
 {
     /// <summary>
     /// Creates a reflected trait property ready for JSON compilation.
@@ -34,15 +53,34 @@ public record TraitProperty : ICompilableFragment
     /// Runtime value of the property.
     /// </summary>
     public object? Value;
+}
 
-    /// <inheritdoc/>
-    public void Compile(ref JsonWriter writer) => Property(ref writer, Formatting.PascalToSnakeCase(Name), Value);
+internal class TraitJsonConverter : JsonConverter<Trait>
+{
+    public override void WriteJson(JsonWriter writer, Trait? value, JsonSerializer serializer)
+    {
+        if (value is null) throw new ArgumentNullException(nameof(value));
+        JsonHelper json = new(writer);
+
+        json.Object(value.Identifier.ToString(), () =>
+        {
+            foreach (TraitProperty property in value.Properties)
+                serializer.Serialize(writer, property);
+        });
+    }
+
+    public override Trait? ReadJson(JsonReader reader, Type objectType, Trait? existingValue, bool hasExistingValue,
+        JsonSerializer serializer)
+    {
+        throw new NotImplementedException();
+    }
 }
 
 /// <summary>
 /// Contains reflected data of a trait interface
 /// </summary>
-public class Trait : IIdentifiable, ICompilableFragment
+[JsonConverter(typeof(TraitJsonConverter))]
+public class Trait : IIdentifiable
 {
     /// <inheritdoc/>
     public Identifier Identifier { get; }
@@ -66,18 +104,4 @@ public class Trait : IIdentifiable, ICompilableFragment
     /// The concrete type this trait is derived from
     /// </summary>
     public Type? RootTrait;
-
-    /// <inheritdoc/>
-    public void Compile(ref JsonWriter writer)
-    {
-        JsonHelper json = new(ref writer);
-
-        json.Object(Identifier.ToString(), () =>
-        {
-            foreach (TraitProperty property in Properties)
-            {
-                property.Compile(ref json.Writer);
-            }
-        });
-    }
 }

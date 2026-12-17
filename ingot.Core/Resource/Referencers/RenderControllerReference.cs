@@ -21,10 +21,10 @@ public class RenderControllerReference<TRenderController> where TRenderControlle
         
         _id = new TRenderController().ControllerId;
 
-        if (pack.ResourcePack.RegisteredRenderControllerIds.Contains(_id) == false)
+        if (pack.RegisteredRenderControllerIds.Contains(_id) == false)
         {
             CompilerState.Info($"implicitly registered render controller {_id}");
-            pack.ResourcePack.AddRenderController<TRenderController>();
+            pack.AddRenderController<TRenderController>();
         }
     }
 

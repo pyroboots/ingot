@@ -1,4 +1,4 @@
-using ingot.Core.Behaviour.Block;
+using BlockEntity = ingot.Core.Block.Block;
 using ingot.Core.Behaviour.Item;
 
 using Newtonsoft.Json;
@@ -43,13 +43,13 @@ public class LanguageDefinitions
 
     internal void SeedFromPack(Pack pack)
     {
-        foreach (Block block in pack.BehaviourPack.Blocks)
+        foreach (BlockEntity block in pack.Blocks)
         {
             if (block.LangName is not null)
                 Add($"tile.{block.Identifier}.name={block.LangName}");
         }
 
-        foreach (Item item in pack.BehaviourPack.Items)
+        foreach (Item item in pack.Items)
         {
             if (item.DisplayName is not null)
                 Add($"item.{item.Identifier}.name={item.DisplayName}");

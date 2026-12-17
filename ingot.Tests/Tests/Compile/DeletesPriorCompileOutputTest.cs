@@ -18,7 +18,7 @@ public class DeletesPriorCompileOutputTest
         string staleBlockPath = Path.Combine(output.Path, "bp", "blocks", "test_block.json");
         Assert.True(File.Exists(staleBlockPath));
 
-        pack.BehaviourPack.Blocks.Clear();
+        pack.Blocks.Clear();
         pack.Compile(output.Path, verbose: false);
 
         Assert.False(File.Exists(staleBlockPath));
@@ -41,7 +41,7 @@ public class DeletesPriorCompileOutputTest
             "test_block.json");
         Assert.True(File.Exists(staleBlockPath));
 
-        pack.BehaviourPack.Blocks.Clear();
+        pack.Blocks.Clear();
         pack.CompileComMojang(output.Path, verbose: false);
 
         Assert.False(File.Exists(staleBlockPath));

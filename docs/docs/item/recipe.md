@@ -121,10 +121,10 @@ Compiles to `minecraft:recipe_brewing_mix`. **ingot** warns if potion inputs/out
 
 ## Custom Recipe Types
 
-All built-in recipe bases implement `IRecipe` and can be registered with `AddRecipe<T>()` without any special handling in `BehaviourPack`. To add your own recipe category, create an abstract base that implements both `IRecipe` and `IConcreteCompilable<TSelf>`:
+All built-in recipe bases implement `IRecipe` and can be registered with `AddRecipe<T>()` without any special handling in `BehaviourPack`. To add your own recipe category, create an abstract base that implements `IRecipe` and a `JsonConverter` for that type:
 
 ```csharp
-public abstract class SmithingRecipe : IRecipe, IConcreteCompilable<SmithingRecipe>
+public abstract class SmithingRecipe : IRecipe
 {
     public abstract Identifier Identifier { get; }
 
@@ -211,4 +211,4 @@ See `LasagnaRecipe.cs` in the [`ingot.Example`](https://github.com/pyroboots/ing
 > [!TIP]
 > `null` entries in a shaped `Pattern` row become spaces in the compiled pattern string.
 
-- Built-in recipe types: `ShapedRecipe`, `ShapelessRecipe`, `FurnaceRecipe`, and `BrewingMixRecipe`. Extend one of these or implement `IRecipe` + `IConcreteCompilable<T>` (with `Compile`, `Compile<TConcrete>()`, and `CompileFromInstance`) for custom types.
+- Built-in recipe types: `ShapedRecipe`, `ShapelessRecipe`, `FurnaceRecipe`, and `BrewingMixRecipe`. Extend one of these, or implement `IRecipe` with `Compile`, `Compile<TConcrete>()`, and `CompileFromInstance` backed by a `JsonConverter<T>`.

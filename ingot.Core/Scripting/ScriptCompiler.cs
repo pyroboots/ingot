@@ -1,5 +1,5 @@
 using ingot.Core.Behaviour;
-using ingot.Core.Behaviour.Block;
+using BlockEntity = ingot.Core.Block.Block;
 using ingot.Core.Behaviour.Item;
 
 using Newtonsoft.Json;
@@ -72,7 +72,7 @@ internal static class ScriptCompiler
     {
         bool hasEventBindings = false;
 
-        foreach (Block block in pack.BehaviourPack.Blocks)
+        foreach (BlockEntity block in pack.Blocks)
         {
             if (block.BlockEvents is not { HasEvents: true } events)
                 continue;
@@ -89,7 +89,7 @@ internal static class ScriptCompiler
             CompilerState.Info($"registered block event script for {block.Identifier}");
         }
 
-        foreach (Item item in pack.BehaviourPack.Items)
+        foreach (Item item in pack.Items)
         {
             if (item.ItemEvents is not { HasEvents: true } events)
                 continue;

@@ -15,7 +15,7 @@ internal static class TextureAutoRegistration
         if (CompilerState.CurrentPack is null)
             return;
 
-        ResourcePack rp = CompilerState.CurrentPack.ResourcePack;
+        Pack rp = CompilerState.CurrentPack;
 
         foreach ((string key, string? sourcePath) in instances.EnumerateTextures())
         {
@@ -45,7 +45,7 @@ internal static class TextureAutoRegistration
         if (CompilerState.CurrentPack is null || string.IsNullOrWhiteSpace(sourcePath) || !IsCustomTextureKey(key))
             return;
 
-        ResourcePack rp = CompilerState.CurrentPack.ResourcePack;
+        Pack rp = CompilerState.CurrentPack;
 
         if (rp.Textures.TryAddItemTexture(key, sourcePath))
         {
